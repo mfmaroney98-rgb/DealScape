@@ -123,12 +123,13 @@ export const ndaService = {
       sourceSha256 = tpl.file_sha256;
     }
 
-    if (!sourcePath) {
-      throw new Error('The seller has not configured an NDA template for this listing yet.');
-    }
-
     const approvalRequired = listing.nda_approval_required ?? true;
     const countersignRequired = listing.nda_countersign_required ?? true;
+
+    if (!sourcePath && !approvalRequired) {
+      throw new Error('The seller has not configured an NDA template for Instant NDA on this listing yet.');
+    }
+
     const initialStatus = approvalRequired ? 'requested' : 'awaiting_buyer_signature';
 
     const { data, error } = await supabase
@@ -138,9 +139,9 @@ export const ndaService = {
         seller_org_id: listing.organization_id,
         buyer_org_id: buyerOrgId,
         status: initialStatus,
-        source_nda_path: sourcePath,
-        source_nda_file_name: sourceFileName || 'NDA.pdf',
-        source_nda_sha256: sourceSha256 || '',
+        source_nda_path: sourcePath || null,
+        source_nda_file_name: sourceFileName || (sourcePath ? 'NDA.pdf' : null),
+        source_nda_sha256: sourceSha256 || null,
         signing_provider: 'internal_v1',
         requested_by_user_id: userId,
         request_note: note?.trim() || null,
@@ -178,14 +179,74 @@ export const ndaService = {
   },
 
   /**
-   * Seller approves a pending NDA request, making the NDA available for the buyer to sign.
+   * Seller approves a pending NDA request, optionally attaching or overriding the NDA document.
    */
-  async approveNdaRequest({ ndaRequestId, userId, userOrgId, userEmail }) {
+  async approveNdaRequest({
+    ndaRequestId,
+    userId,
+    userOrgId,
+    userEmail,
+    templateId = null,
+    customFile = null,
+  }) {
+    const { data: existing, error: fetchErr } = await supabase
+      .from('nda_requests')
+      .select('source_nda_path, source_nda_file_name, source_nda_sha256')
+      .eq('id', ndaRequestId)
+      .single();
+
+    if (fetchErr || !existing) {
+      throw new Error('NDA request not found');
+    }
+
+    let sourcePath = existing.source_nda_path;
+    let sourceFileName = existing.source_nda_file_name;
+    let sourceSha256 = existing.source_nda_sha256;
+
+    if (customFile instanceof File) {
+      const sha = await computeFileSha256(customFile);
+      const safeName = customFile.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+      const uploadPath = `requests/${ndaRequestId}/approved_${Date.now()}_${safeName}`;
+
+      const { error: uploadError } = await supabase.storage
+        .from('nda_documents')
+        .upload(uploadPath, customFile, {
+          cacheControl: '3600',
+          contentType: customFile.type || 'application/pdf',
+          upsert: false,
+        });
+
+      if (uploadError) throw uploadError;
+      sourcePath = uploadPath;
+      sourceFileName = customFile.name;
+      sourceSha256 = sha;
+    } else if (templateId) {
+      const { data: tpl, error: tplErr } = await supabase
+        .from('organization_nda_templates')
+        .select('file_path, file_name, file_sha256')
+        .eq('id', templateId)
+        .single();
+
+      if (tplErr || !tpl) {
+        throw new Error('Selected NDA template could not be loaded.');
+      }
+      sourcePath = tpl.file_path;
+      sourceFileName = tpl.file_name;
+      sourceSha256 = tpl.file_sha256;
+    }
+
+    if (!sourcePath) {
+      throw new Error('Please select an NDA template or upload a PDF before approving.');
+    }
+
     const nowIso = new Date().toISOString();
     const { data, error } = await supabase
       .from('nda_requests')
       .update({
         status: 'awaiting_buyer_signature',
+        source_nda_path: sourcePath,
+        source_nda_file_name: sourceFileName || 'NDA.pdf',
+        source_nda_sha256: sourceSha256 || '',
         approved_by_user_id: userId,
         approved_at: nowIso,
         updated_at: nowIso,

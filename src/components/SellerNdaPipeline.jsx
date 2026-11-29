@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { ndaService } from '../services/ndaService';
+import { ndaTemplateService } from '../services/ndaTemplateService';
 import { signingService } from '../services/signingService';
 import { supabase } from '../lib/supabase';
 import NdaSigningModal from './NdaSigningModal';
@@ -14,6 +15,7 @@ import {
   MessageSquare,
   Building2,
   AlertCircle,
+  X,
 } from 'lucide-react';
 
 const STATUS_BADGE = {
@@ -33,6 +35,10 @@ export default function SellerNdaPipeline({ listingId, orgId }) {
   const [actionId, setActionId] = useState(null);
   const [currentUser, setCurrentUser] = useState(null);
   const [activeModalReq, setActiveModalReq] = useState(null);
+  const [orgTemplates, setOrgTemplates] = useState([]);
+  const [approveModalReq, setApproveModalReq] = useState(null);
+  const [selectedTemplateId, setSelectedTemplateId] = useState('');
+  const [approveCustomFile, setApproveCustomFile] = useState(null);
 
   const loadRequests = useCallback(async () => {
     if (!listingId) return;
@@ -50,6 +56,11 @@ export default function SellerNdaPipeline({ listingId, orgId }) {
 
   useEffect(() => {
     loadRequests();
+    if (orgId) {
+      ndaTemplateService.getOrgTemplates(orgId)
+        .then((tpls) => setOrgTemplates(tpls || []))
+        .catch(() => setOrgTemplates([]));
+    }
     supabase.auth.getUser().then(async ({ data: { user } }) => {
       if (!user) return;
       const { data: profile } = await supabase
@@ -59,9 +70,20 @@ export default function SellerNdaPipeline({ listingId, orgId }) {
         .maybeSingle();
       setCurrentUser(profile || { id: user.id, email: user.email });
     });
-  }, [loadRequests]);
+  }, [loadRequests, orgId]);
 
-  const handleApprove = async (req) => {
+  const openApproveFlow = (req, forcePicker = false) => {
+    if (!req.source_nda_path || forcePicker) {
+      const defaultTpl = orgTemplates.find((t) => t.is_default) || orgTemplates[0] || null;
+      setSelectedTemplateId(defaultTpl ? defaultTpl.id : '');
+      setApproveCustomFile(null);
+      setApproveModalReq(req);
+      return;
+    }
+    handleApprove(req);
+  };
+
+  const handleApprove = async (req, { templateId = null, customFile = null } = {}) => {
     setActionId(req.id);
     setError(null);
     try {
@@ -70,7 +92,11 @@ export default function SellerNdaPipeline({ listingId, orgId }) {
         userId: currentUser?.id,
         userOrgId: orgId,
         userEmail: currentUser?.email,
+        templateId,
+        customFile,
       });
+      setApproveModalReq(null);
+      setApproveCustomFile(null);
       await loadRequests();
     } catch (err) {
       setError(err.message || 'Failed to approve NDA request.');
@@ -203,12 +229,22 @@ export default function SellerNdaPipeline({ listingId, orgId }) {
                       <button
                         type="button"
                         disabled={actionId === req.id}
-                        onClick={() => handleApprove(req)}
+                        onClick={() => openApproveFlow(req)}
                         className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer disabled:opacity-50"
                       >
                         {actionId === req.id ? <Loader2 className="animate-spin" size={14} /> : <CheckCircle2 size={14} />}
                         Approve &amp; Send NDA
                       </button>
+                      {req.source_nda_path && (
+                        <button
+                          type="button"
+                          disabled={actionId === req.id}
+                          onClick={() => openApproveFlow(req, true)}
+                          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold cursor-pointer disabled:opacity-50"
+                        >
+                          Choose Different NDA
+                        </button>
+                      )}
                       <button
                         type="button"
                         disabled={actionId === req.id}
@@ -295,6 +331,92 @@ export default function SellerNdaPipeline({ listingId, orgId }) {
           await loadRequests();
         }}
       />
+
+      {approveModalReq && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl w-full max-w-md p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-lg font-bold text-slate-900 dark:text-white">
+                Select NDA to Send
+              </h3>
+              <button
+                type="button"
+                onClick={() => setApproveModalReq(null)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-white cursor-pointer"
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              Choose an organization NDA template or upload a PDF to send to{' '}
+              <strong>{approveModalReq.buyer_org?.organization_name || 'this buyer'}</strong>.
+            </p>
+
+            {orgTemplates.length > 0 && (
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
+                  Organization NDA Template
+                </label>
+                <select
+                  className="form-input w-full"
+                  value={selectedTemplateId}
+                  onChange={(e) => {
+                    setSelectedTemplateId(e.target.value);
+                    if (e.target.value) setApproveCustomFile(null);
+                  }}
+                >
+                  <option value="">Select a template...</option>
+                  {orgTemplates.map((tpl) => (
+                    <option key={tpl.id} value={tpl.id}>
+                      {tpl.name}{tpl.is_default ? ' (Default)' : ''}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
+                {orgTemplates.length > 0 ? 'Or Upload a Custom NDA PDF' : 'Upload NDA PDF'}
+              </label>
+              <input
+                type="file"
+                accept="application/pdf,.pdf"
+                className="form-input py-2 w-full"
+                onChange={(e) => {
+                  const f = e.target.files?.[0] || null;
+                  setApproveCustomFile(f);
+                  if (f) setSelectedTemplateId('');
+                }}
+              />
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setApproveModalReq(null)}
+                className="px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={actionId === approveModalReq.id || (!selectedTemplateId && !approveCustomFile)}
+                onClick={() =>
+                  handleApprove(approveModalReq, {
+                    templateId: selectedTemplateId || null,
+                    customFile: approveCustomFile || null,
+                  })
+                }
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold cursor-pointer disabled:opacity-50"
+              >
+                {actionId === approveModalReq.id && <Loader2 size={14} className="animate-spin" />}
+                Approve &amp; Send
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

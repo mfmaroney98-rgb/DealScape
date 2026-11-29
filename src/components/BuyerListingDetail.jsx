@@ -521,6 +521,7 @@ export default function BuyerListingDetail({ previewListing = null, isPreview = 
   }, [isPreview, listingId, propOrgId]);
 
   const hasListingNda = Boolean(listing?.nda_template_id || listing?.custom_nda_path);
+  const canInitiateNda = listing?.nda_approval_required !== false || hasListingNda;
   const isBuyerProfileComplete = Boolean(
     buyerOrg?.organization_name &&
     buyerOrg?.buyer_type &&
@@ -529,7 +530,7 @@ export default function BuyerListingDetail({ previewListing = null, isPreview = 
 
   const handleRequestNdaClick = () => {
     setNdaError(null);
-    if (!hasListingNda) return;
+    if (!canInitiateNda) return;
     if (!isBuyerProfileComplete) {
       setNdaError('Please complete your Buyer Organization Profile (firm name, buyer type, and overview/website) before requesting an NDA.');
       return;
@@ -889,12 +890,12 @@ export default function BuyerListingDetail({ previewListing = null, isPreview = 
                   <button
                     type="button"
                     onClick={handleRequestNdaClick}
-                    disabled={!hasListingNda || ndaLoading}
-                    title={!hasListingNda ? 'Seller has not configured an NDA for this listing yet' : undefined}
+                    disabled={!canInitiateNda || ndaLoading}
+                    title={!canInitiateNda ? 'Seller has not configured an NDA for Instant NDA yet' : undefined}
                     className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-accent text-white font-semibold text-sm hover:bg-accent/90 transition-all shadow-lg shadow-accent/20 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
                   >
                     {ndaLoading ? <Loader2 size={15} className="animate-spin" /> : <FileSignature size={15} />}
-                    {!hasListingNda
+                    {!canInitiateNda
                       ? 'NDA Not Configured'
                       : listing?.nda_approval_required === false
                         ? 'Sign NDA'

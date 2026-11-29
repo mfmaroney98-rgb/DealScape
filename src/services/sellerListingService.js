@@ -83,8 +83,23 @@ export const sellerListingService = {
 
   /**
    * Updates the status of a listing (e.g., 'Active', 'Paused', 'Closed', 'Withdrawn', 'Draft').
+   * Prevents activating a listing if Instant NDA is enabled without an attached NDA document.
    */
   async updateListingStatus(listingId, status) {
+    if (status === 'Active') {
+      const { data: current, error: fetchError } = await supabase
+        .from('seller_listings')
+        .select('nda_approval_required, nda_template_id, custom_nda_path')
+        .eq('id', listingId)
+        .single();
+
+      if (fetchError) throw fetchError;
+      if (current?.nda_approval_required === false && !current?.nda_template_id && !current?.custom_nda_path) {
+        throw new Error(
+          'Instant NDA is enabled, so you must attach an organization NDA template or custom NDA PDF before publishing or activating this listing.'
+        );
+      }
+    }
     return this.updateListing(listingId, { status });
   },
 

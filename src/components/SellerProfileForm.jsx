@@ -869,8 +869,21 @@ export default function SellerProfileForm({ userId, orgId, isCorporate = false, 
 
   const handleSubmit = async (e) => {
     if (e) e.preventDefault();
-    setLoading(true);
     setError(null);
+
+    const hasAssignedNda = Boolean(
+      formData.nda_template_id ||
+      formData.custom_nda_path ||
+      customNdaFile instanceof File
+    );
+    if (formData.nda_approval_required === false && !hasAssignedNda) {
+      setError(
+        'Instant NDA is enabled, so you must select an organization NDA template or upload a custom NDA PDF first (or re-enable "Require seller approval before sending NDA").'
+      );
+      return;
+    }
+
+    setLoading(true);
 
     try {
       // Strip generated columns that start with 'search_' to prevent Postgres errors
@@ -2141,7 +2154,7 @@ export default function SellerProfileForm({ userId, orgId, isCorporate = false, 
               <div>
                 <h2 className="text-xl font-bold">NDA &amp; CIM Access Configuration</h2>
                 <p className="text-xs text-slate-400">
-                  Assign an organization NDA template or upload a listing-specific PDF. Required before buyers can request an NDA.
+                  Assign an organization NDA template or upload a listing-specific PDF. Optional when seller approval is required; required for Instant NDA.
                 </p>
               </div>
             </div>

@@ -19,6 +19,7 @@ export default function SellerListingOverview({ orgId, isCorporate }) {
   const [viewingFile, setViewingFile] = useState(null); // 'teaser' or 'cim' or null
   const [downloadError, setDownloadError] = useState(null);
   const [statusUpdating, setStatusUpdating] = useState(false);
+  const [statusError, setStatusError] = useState(null);
   const [orgUsers, setOrgUsers] = useState([]);
   const [teamUpdating, setTeamUpdating] = useState(false);
   const [teamError, setTeamError] = useState(null);
@@ -86,18 +87,30 @@ export default function SellerListingOverview({ orgId, isCorporate }) {
   };
 
   const handleStatusChange = async (newStatus, confirmMessage) => {
+    setStatusError(null);
+    if (
+      newStatus === 'Active' &&
+      listing?.nda_approval_required === false &&
+      !listing?.nda_template_id &&
+      !listing?.custom_nda_path
+    ) {
+      setStatusError(
+        'Instant NDA is enabled, so you must attach an organization NDA template or custom NDA PDF (via Edit Listing) before publishing or activating this listing.'
+      );
+      return;
+    }
+
     if (confirmMessage && !window.confirm(confirmMessage)) {
       return;
     }
 
     setStatusUpdating(true);
-    setError(null);
     try {
       const updated = await sellerListingService.updateListingStatus(id, newStatus);
       setListing(prev => ({ ...prev, ...updated }));
     } catch (err) {
       console.error(`Error updating listing status to ${newStatus}:`, err);
-      setError(err.message || `Failed to update listing status to ${newStatus}.`);
+      setStatusError(err.message || `Failed to update listing status to ${newStatus}.`);
     } finally {
       setStatusUpdating(false);
     }
@@ -545,6 +558,12 @@ export default function SellerListingOverview({ orgId, isCorporate }) {
 
             {/* Right Column */}
             <div className="lg:col-span-4 flex flex-col gap-6">
+              {statusError && (
+                <div className="flex items-start gap-2.5 p-4 rounded-xl bg-red-500/10 border border-red-500/20 text-red-500 text-sm">
+                  <AlertCircle size={18} className="shrink-0 mt-0.5" />
+                  <span>{statusError}</span>
+                </div>
+              )}
               {/* Actions */}
               <div className="flex flex-col gap-3">
                 <button
