@@ -633,6 +633,16 @@ export default function BuyerListingDetail({ previewListing = null, isPreview = 
     }
   };
 
+  const isNdaExecuted = ndaRequest?.status === 'executed';
+  const anonymousTeaserName = listing?.seller_anon_name
+    ? `${listing.seller_anon_name} - Teaser.pdf`
+    : 'Teaser.pdf';
+  const displayTeaserName = !listing?.teaser_url
+    ? 'Teaser'
+    : isNdaExecuted
+      ? (listing?.teaser_file_name || anonymousTeaserName)
+      : anonymousTeaserName;
+
   /* File handlers */
   const handleDownloadTeaser = async () => {
     if (!listing?.teaser_url) return;
@@ -647,7 +657,7 @@ export default function BuyerListingDetail({ previewListing = null, isPreview = 
       const blobUrl = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = blobUrl;
-      a.download = listing.teaser_file_name || 'teaser.pdf';
+      a.download = displayTeaserName;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -1027,7 +1037,7 @@ export default function BuyerListingDetail({ previewListing = null, isPreview = 
                     </div>
                     <div>
                       <h2 className="text-sm font-bold text-foreground">
-                        {listing.teaser_file_name || 'Teaser'}
+                        {displayTeaserName}
                       </h2>
                       <p className="text-[11px] text-muted-foreground">Teaser · Available to all buyers</p>
                     </div>
@@ -1152,24 +1162,6 @@ export default function BuyerListingDetail({ previewListing = null, isPreview = 
                   </table>
                 </div>
               )}
-
-              {/* CIM — locked card */}
-              <div className="glass rounded-2xl p-5">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 bg-slate-200/60 rounded-lg flex items-center justify-center shrink-0">
-                      <FileText size={16} className="text-slate-400" />
-                    </div>
-                    <div>
-                      <p className="text-sm font-semibold text-foreground">Confidential Information Memorandum (CIM)</p>
-                      <p className="text-xs text-muted-foreground">Available after NDA is executed</p>
-                    </div>
-                  </div>
-                  <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-slate-100 text-slate-500 border border-slate-200 shrink-0">
-                    NDA Required
-                  </span>
-                </div>
-              </div>
 
             </div>
 
