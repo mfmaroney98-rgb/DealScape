@@ -49,8 +49,12 @@ export const buyerService = {
 
   /**
    * Creates or updates buyer search criteria.
+   * When an existing criteria is updated, invalidates its cached AI scores
+   * so the next AI Score Update recalculates only for the edited criteria.
    */
   async saveCriteria(criteriaData) {
+    const isUpdate = Boolean(criteriaData?.id);
+
     const { data, error } = await supabase
       .from('buyer_criteria')
       .upsert({
@@ -61,6 +65,16 @@ export const buyerService = {
       .single();
 
     if (error) throw error;
+
+    if (isUpdate && data?.id) {
+      try {
+        const { cacheService } = await import('./cacheService.js');
+        await cacheService.invalidateCriteriaCache(data.id);
+      } catch (cacheErr) {
+        console.warn('Failed to invalidate AI cache after criteria update:', cacheErr);
+      }
+    }
+
     return data;
   },
 

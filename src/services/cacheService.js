@@ -8,14 +8,15 @@ import { supabase } from '../lib/supabase';
 export const cacheService = {
   /**
    * Fetch cached AI scores for a criteria + set of listing IDs.
+   * Automatically ignores (and cleans up) stale cache entries created before criteriaUpdatedAt.
    * Returns a Map of listing_id -> { ai_score, ai_reasoning }.
    */
-  async getCachedScores(criteriaId, listingIds) {
+  async getCachedScores(criteriaId, listingIds, criteriaUpdatedAt = null) {
     if (!criteriaId || !listingIds?.length) return new Map();
 
     const { data, error } = await supabase
       .from('ai_match_cache')
-      .select('listing_id, ai_score, ai_reasoning')
+      .select('listing_id, ai_score, ai_reasoning, created_at')
       .eq('buyer_criteria_id', criteriaId)
       .in('listing_id', listingIds);
 
@@ -24,13 +25,26 @@ export const cacheService = {
       return new Map();
     }
 
+    const updatedMs = criteriaUpdatedAt ? new Date(criteriaUpdatedAt).getTime() : 0;
     const cacheMap = new Map();
+    let hasStaleEntries = false;
+
     (data || []).forEach(row => {
+      if (updatedMs && row.created_at && new Date(row.created_at).getTime() < updatedMs) {
+        hasStaleEntries = true;
+        return;
+      }
       cacheMap.set(row.listing_id, {
         ai_score: row.ai_score,
         ai_reasoning: row.ai_reasoning
       });
     });
+
+    if (hasStaleEntries) {
+      this.invalidateCriteriaCache(criteriaId).catch(err =>
+        console.warn('Stale cache cleanup error:', err)
+      );
+    }
 
     return cacheMap;
   },
@@ -48,7 +62,8 @@ export const cacheService = {
       listing_id: s.listing_id,
       ai_score: s.ai_score,
       ai_reasoning: s.ai_reasoning,
-      model_used: 'gpt-6-luna'
+      model_used: 'gpt-6-luna',
+      created_at: new Date().toISOString()
     }));
 
     const { error } = await supabase

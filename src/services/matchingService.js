@@ -10,7 +10,7 @@ export const matchingService = {
    * @param {number} limit - Max number of candidates to return
    * @returns {Promise<Array>}
    */
-  async getStage1Candidates(criteriaId, limit = 50) {
+  async getStage1Candidates(criteriaId, limit = 50, criteriaUpdatedAt = null) {
     if (!criteriaId) throw new Error('Criteria ID is required');
 
     const { data, error } = await supabase.rpc('get_stage1_candidates', {
@@ -30,7 +30,7 @@ export const matchingService = {
     try {
       const { cacheService } = await import('./cacheService.js');
       const listingIds = candidates.map(c => c.listing_id);
-      const cachedScores = await cacheService.getCachedScores(criteriaId, listingIds);
+      const cachedScores = await cacheService.getCachedScores(criteriaId, listingIds, criteriaUpdatedAt);
 
       if (cachedScores && cachedScores.size > 0) {
         return candidates.map(c => {
@@ -93,7 +93,7 @@ export const matchingService = {
     if (!criteriaId) throw new Error('Criteria ID is required');
 
     // 1. Get Stage 1 candidates
-    const candidates = await this.getStage1Candidates(criteriaId, limit);
+    const candidates = await this.getStage1Candidates(criteriaId, limit, buyerCriteria?.updated_at);
     if (candidates.length === 0) return [];
 
     // 2. Score candidates with AI (Stage 2)

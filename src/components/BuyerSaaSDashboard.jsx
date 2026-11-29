@@ -238,9 +238,10 @@ export default function BuyerSaaSDashboard({ profile, darkMode, setDarkMode, onS
         setAiScoresActivated(false);
 
         // 1. Run Stage 1 (SQL filter + deterministic scoring)
-        const stage1Promises = criteriaIdsArray.map(id =>
-          matchingService.getStage1Candidates(id)
-        );
+        const stage1Promises = criteriaIdsArray.map(id => {
+          const criteriaObj = criteriaList.find(c => c.id === id);
+          return matchingService.getStage1Candidates(id, 50, criteriaObj?.updated_at);
+        });
         const stage1Results = await Promise.all(stage1Promises);
 
         // Merge and show Stage 1 candidates immediately
@@ -607,6 +608,29 @@ export default function BuyerSaaSDashboard({ profile, darkMode, setDarkMode, onS
               </Link>
             </div>
             <div className="flex-1 overflow-y-hidden space-y-1 pr-1">
+              {criteriaList.length > 0 && (() => {
+                const allSelected = criteriaList.every(c => selectedCriteriaIds.has(c.id));
+                return (
+                  <div
+                    onClick={() => {
+                      if (allSelected) {
+                        setSelectedCriteriaIds(new Set());
+                      } else {
+                        setSelectedCriteriaIds(new Set(criteriaList.map(c => c.id)));
+                      }
+                    }}
+                    className="w-full flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold text-slate-500 hover:text-slate-800 rounded-lg transition-all hover:bg-slate-100 cursor-pointer"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={allSelected}
+                      readOnly
+                      className="rounded border-slate-355 text-blue-600 focus:ring-blue-500 w-3.5 h-3.5 shrink-0 cursor-pointer bg-white"
+                    />
+                    <span className="truncate select-none">{allSelected ? 'Unselect All' : 'Select All'}</span>
+                  </div>
+                );
+              })()}
               {criteriaList.map((crit) => {
                 const isChecked = selectedCriteriaIds.has(crit.id);
                 return (

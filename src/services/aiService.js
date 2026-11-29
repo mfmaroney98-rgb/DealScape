@@ -316,7 +316,7 @@ ${text.slice(0, 30000)}
     const listingIds = candidates.map(c => c.listing_id);
 
     // 1. Check cache for existing scores
-    const cachedScores = await cacheService.getCachedScores(criteriaId, listingIds);
+    const cachedScores = await cacheService.getCachedScores(criteriaId, listingIds, buyerCriteria?.updated_at);
     const uncachedCandidates = candidates.filter(c => !cachedScores.has(c.listing_id));
 
     console.log(`[Stage 2] Cache hit: ${cachedScores.size} of ${candidates.length} candidates`);
@@ -338,9 +338,9 @@ ${text.slice(0, 30000)}
     }
 
     // 3. Build the batch prompt for uncached candidates
-    const buyerContext = this._buildBuyerContext(buyerCriteria, naicsMap);
+    const buyerContext = this._buildBuyerContext(buyerCriteria, naicsMap, resolveTo2022NaicsCode, getNaicsName);
     const candidateEntries = uncachedCandidates.map((c, idx) =>
-      this._buildCandidateEntry(c, idx + 1, naicsMap)
+      this._buildCandidateEntry(c, idx + 1, naicsMap, resolveTo2022NaicsCode, getNaicsName)
     ).join('\n\n');
 
     const prompt = `You are a private equity & M&A investment analyst. Score each seller listing against the buyer's investment criteria on qualitative fit (0-100).
@@ -420,7 +420,7 @@ Return ONLY a JSON object in this exact format:
    * Builds the buyer criteria context string for the AI prompt.
    * @private
    */
-  _buildBuyerContext(criteria, naicsMap) {
+  _buildBuyerContext(criteria, naicsMap, resolveTo2022NaicsCode, getNaicsName) {
     const kw = criteria.categorized_keywords || {};
     const lines = [];
 
@@ -435,11 +435,9 @@ Return ONLY a JSON object in this exact format:
     if (kw.operational_model?.length) lines.push(`- Operational Preferences: ${kw.operational_model.join(', ')}`);
     if (kw.differentiation?.length) lines.push(`- Differentiation Sought: ${kw.differentiation.join(', ')}`);
     if (criteria.naics_codes?.length) {
-      const formattedNaics = criteria.naics_codes.slice(0, 10).map(c => {
-        const resolvedCode = resolveTo2022NaicsCode(c);
-        const name = naicsMap ? getNaicsName(c, naicsMap) : null;
-        return name ? `${resolvedCode} (${name})` : resolvedCode;
-      }).join(', ');
+      const formattedNaics = criteria.naics_codes.slice(0, 10).map(c =>
+        this._resolveNaicsLabel(c, naicsMap, resolveTo2022NaicsCode, getNaicsName)
+      ).join(', ');
       lines.push(`- Target NAICS: ${formattedNaics}`);
     }
 
@@ -447,10 +445,20 @@ Return ONLY a JSON object in this exact format:
   },
 
   /**
+   * Resolves a NAICS code to its 2022 equivalent synchronously for prompt formatting.
+   * @private
+   */
+  _resolveNaicsLabel(code, naicsMap, resolveTo2022NaicsCode, getNaicsName) {
+    const resolvedCode = resolveTo2022NaicsCode ? resolveTo2022NaicsCode(code) : String(code).trim();
+    const name = naicsMap && getNaicsName ? getNaicsName(code, naicsMap) : null;
+    return name ? `${resolvedCode} (${name})` : resolvedCode;
+  },
+
+  /**
    * Builds a single candidate entry string for the AI prompt.
    * @private
    */
-  _buildCandidateEntry(candidate, index, naicsMap) {
+  _buildCandidateEntry(candidate, index, naicsMap, resolveTo2022NaicsCode, getNaicsName) {
     const kw = candidate.categorized_keywords || {};
     const lines = [`[Listing ${index}]`, `  ID: ${candidate.listing_id}`];
 
@@ -465,11 +473,9 @@ Return ONLY a JSON object in this exact format:
     if (kw.differentiation?.length) lines.push(`  Differentiation: ${kw.differentiation.join(', ')}`);
     if (candidate.keywords) lines.push(`  Keywords: ${candidate.keywords}`);
     if (candidate.naics_codes?.length) {
-      const formattedNaics = candidate.naics_codes.slice(0, 8).map(c => {
-        const resolvedCode = resolveTo2022NaicsCode(c);
-        const name = naicsMap ? getNaicsName(c, naicsMap) : null;
-        return name ? `${resolvedCode} (${name})` : resolvedCode;
-      }).join(', ');
+      const formattedNaics = candidate.naics_codes.slice(0, 8).map(c =>
+        this._resolveNaicsLabel(c, naicsMap, resolveTo2022NaicsCode, getNaicsName)
+      ).join(', ');
       lines.push(`  NAICS: ${formattedNaics}`);
     }
 
