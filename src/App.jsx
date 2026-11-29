@@ -268,7 +268,7 @@ const Signup = () => {
   );
 };
 
-const DashboardActionCard = ({ title, subtitle, icon: Icon, to, active, buttonText, activeText, activeTo, secondaryAction, secondaryTo, onSecondaryClick }) => (
+const DashboardActionCard = ({ title, subtitle, icon: Icon, to, active, buttonText, inactiveButtonText, activeText, activeTo, secondaryAction, secondaryTo, onSecondaryClick }) => (
   <Card 
     featured={!active} 
     className="p-10 flex flex-col items-center text-center group"
@@ -315,7 +315,7 @@ const DashboardActionCard = ({ title, subtitle, icon: Icon, to, active, buttonTe
       ) : (
         <Link to={to} className="block w-full">
           <Button variant="primary" className="w-full h-14 group/btn">
-            Get Started 
+            {inactiveButtonText || 'Get Started'}
             <ArrowRight size={20} className="ml-2 transition-transform group-hover/btn:translate-x-1" />
           </Button>
         </Link>
@@ -365,7 +365,7 @@ const SellerDashboard = ({ hasListing, profile }) => (
           icon={PlusCircle}
           to="/onboarding/seller"
           active={hasListing}
-          activeText="Listings Active"
+          activeText="Active Listings"
           buttonText="View Listings"
           activeTo="/dashboard/seller/listings"
           secondaryAction="Create New Listing"
@@ -384,6 +384,7 @@ const SellerDashboard = ({ hasListing, profile }) => (
           active={!!profile?.organization?.website_url}
           activeText="Profile Active"
           buttonText="Edit Profile"
+          inactiveButtonText="Edit Profile"
           activeTo="/dashboard/seller/profile"
         />
         <MessagesCard />
