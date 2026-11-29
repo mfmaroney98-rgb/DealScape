@@ -235,6 +235,58 @@ export function expandNaicsCodes(codes, sectorsTree) {
   return Array.from(expanded);
 }
 
+/**
+ * Losslessly compresses an array of NAICS codes by removing child codes
+ * whose 2-digit sector or 3-digit subsector parent is already present.
+ * Preserves exact checkbox semantics (parent is present iff all children are selected).
+ */
+export function compressNaicsCodes(codes) {
+  if (!codes || !Array.isArray(codes) || codes.length === 0) return [];
+
+  const normalizedSet = new Set();
+  for (const raw of codes) {
+    const resolved = resolveTo2022NaicsCode(raw);
+    if (resolved) normalizedSet.add(resolved);
+  }
+
+  const sectorSet = new Set();
+  const subsectorSet = new Set();
+
+  for (const code of normalizedSet) {
+    if (code.length === 2 || code.includes('-')) {
+      sectorSet.add(code);
+    } else if (code.length === 3) {
+      subsectorSet.add(code);
+    }
+  }
+
+  const compressed = [];
+  for (const code of normalizedSet) {
+    if (code.length === 2 || code.includes('-')) {
+      compressed.push(code);
+    } else if (code.length === 3) {
+      const parentSector = getSectorCodeForNaics(code);
+      if (!sectorSet.has(parentSector)) {
+        compressed.push(code);
+      }
+    } else {
+      const parentSector = getSectorCodeForNaics(code);
+      const parentSubsector = code.slice(0, 3);
+      if (!sectorSet.has(parentSector) && !subsectorSet.has(parentSubsector)) {
+        compressed.push(code);
+      }
+    }
+  }
+
+  // Sort: 2-digit sectors first, then 3-digit subsectors, then 4+ digit codes
+  compressed.sort((a, b) => {
+    const rank = (c) => (c.length === 2 || c.includes('-') ? 0 : c.length === 3 ? 1 : 2);
+    return rank(a) - rank(b) || a.localeCompare(b);
+  });
+
+  return compressed;
+}
+
 let naicsMapPromise = null;
 
 /**

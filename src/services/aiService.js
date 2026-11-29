@@ -309,7 +309,7 @@ ${text.slice(0, 30000)}
    */
   async scoreMatchesWithAI(buyerCriteria, candidates, criteriaId) {
     const { cacheService } = await import('./cacheService.js');
-    const { fetchNaicsMap, getNaicsName, resolveTo2022NaicsCode } = await import('./naicsService.js');
+    const { fetchNaicsMap, getNaicsName, resolveTo2022NaicsCode, compressNaicsCodes } = await import('./naicsService.js');
 
     if (!candidates || candidates.length === 0) return [];
 
@@ -337,10 +337,21 @@ ${text.slice(0, 30000)}
       console.warn('[Stage 2] Failed to fetch naicsMap for prompt context:', e);
     }
 
+    const naicsHelpers = { naicsMap, resolveTo2022NaicsCode, getNaicsName, compressNaicsCodes };
+
+    // Collect candidate NAICS codes so large hand-picked buyer NAICS lists prioritize overlapping codes
+    const candidateNaicsSet = new Set();
+    uncachedCandidates.forEach(c => {
+      (c.naics_codes || []).forEach(code => {
+        const resolved = resolveTo2022NaicsCode(code);
+        if (resolved) candidateNaicsSet.add(resolved);
+      });
+    });
+
     // 3. Build the batch prompt for uncached candidates
-    const buyerContext = this._buildBuyerContext(buyerCriteria, naicsMap, resolveTo2022NaicsCode, getNaicsName);
+    const buyerContext = this._buildBuyerContext(buyerCriteria, naicsHelpers, candidateNaicsSet);
     const candidateEntries = uncachedCandidates.map((c, idx) =>
-      this._buildCandidateEntry(c, idx + 1, naicsMap, resolveTo2022NaicsCode, getNaicsName)
+      this._buildCandidateEntry(c, idx + 1, naicsHelpers)
     ).join('\n\n');
 
     const prompt = `You are a private equity & M&A investment analyst. Score each seller listing against the buyer's investment criteria on qualitative fit (0-100).
@@ -353,20 +364,26 @@ ${candidateEntries}
 
 CRITICAL M&A SCORING RULES:
 1. Investment Mandate & Disjunctive ("OR") Logic:
-   - A buyer's mandate ("Investment Mandate / Strategy Name" and "Target Industries") may list MULTIPLE independent target verticals (e.g., Vertical A OR Vertical B OR Vertical C).
-   - In private equity, an acquisition target typically operates in ONE of those verticals.
-   - You MUST score each listing based EXCLUSIVELY on how well it fits the specific vertical it operates in.
+   - A buyer's mandate ("Investment Mandate / Strategy Name", "Target Industries", and "End Markets") may list MULTIPLE independent target verticals (e.g., Vertical A OR Vertical B OR Vertical C).
+   - Check EVERY listed target industry, sub-sector, and end market carefully before concluding a listing does not fit.
+   - In private equity, an acquisition target typically operates in ONE of those verticals. Score each listing based EXCLUSIVELY on how well it fits the specific vertical it operates in.
    - STRICT RULE: NEVER penalize a candidate, dock points, or mention that it "lacks ties" to other unrelated verticals listed in the mandate. If a candidate strongly fits one of the buyer's targeted verticals and business models, treat its alignment with that vertical as an 85-95+ match.
 
-2. Qualitative Alignment Only:
-   - Financial scale and geographic location are already scored separately by quantitative algorithms. Focus solely on strategic, business model, operational, and customer alignment within the relevant vertical.
+2. Qualitative & Business Model Archetype Alignment:
+   - Financial scale and geographic location are already scored separately by quantitative algorithms. Focus solely on strategic, industry, business model, operational, and customer alignment.
+   - Distinguish core M&A business model archetypes strictly:
+     * Pure SaaS / software product companies are NOT the same as people- or technician-delivered business services / IT MSPs.
+     * Branded B2C / DTC consumer goods brands are NOT the same as B2B industrial / OEM / contract manufacturers, even if both manufacture physical products.
+     * B2B industrial distributors are NOT consumer CPG / retail brands.
+   - Do NOT inflate scores based solely on generic shared traits like "recurring revenue", "multi-year contracts", or "physical manufacturing" when the core vertical or business model archetype does not match.
 
 3. Scoring Calibration:
-   - 85 - 100 (Strong Match): Direct strategic alignment with the overarching mandate or strong vertical fit within one of the buyer's targeted sub-sectors.
-   - 60 - 84 (Moderate Match): Partial fit, adjacent sector, or complementary business model.
-   - 0 - 59 (Weak Match): Unrelated industry, conflicting model, or minimal overlap.
+   - 85 - 100 (Strong Match): Direct alignment with one of the buyer's target verticals/sub-sectors AND compatible core business model and customer profile.
+   - 60 - 84 (Moderate Match): Adjacent vertical within the same broad asset class/sector (e.g., another branded consumer category for a consumer fund, or an adjacent industrial sub-sector for an industrials fund) with a compatible business model.
+   - 25 - 59 (Weak / Tangential): Shares a broad umbrella or superficial traits (e.g., both B2B recurring revenue) but has a fundamentally different core business model archetype (e.g., pure SaaS product vs. field/managed services).
+   - 0 - 24 (No Fit / Unrelated): Unrelated industry or B2B vs. B2C mismatch (e.g., industrial distributor vs. consumer CPG, consumer brand vs. industrial OEM, aerospace vs. healthcare).
 
-4. Provide a crisp 1-2 sentence explanation articulating the strategic fit within its vertical. Do not mention absent verticals.
+4. Provide a crisp 1-2 sentence explanation articulating the strategic fit (or mismatch) within its vertical. Do not mention absent verticals.
 
 Return ONLY a JSON object in this exact format:
 { "scores": [{ "id": "listing_uuid", "score": 0-100, "reason": "1-2 sentence explanation" }] }`;
@@ -420,7 +437,7 @@ Return ONLY a JSON object in this exact format:
    * Builds the buyer criteria context string for the AI prompt.
    * @private
    */
-  _buildBuyerContext(criteria, naicsMap, resolveTo2022NaicsCode, getNaicsName) {
+  _buildBuyerContext(criteria, naicsHelpers, candidateNaicsSet = new Set()) {
     const kw = criteria.categorized_keywords || {};
     const lines = [];
 
@@ -435,10 +452,8 @@ Return ONLY a JSON object in this exact format:
     if (kw.operational_model?.length) lines.push(`- Operational Preferences: ${kw.operational_model.join(', ')}`);
     if (kw.differentiation?.length) lines.push(`- Differentiation Sought: ${kw.differentiation.join(', ')}`);
     if (criteria.naics_codes?.length) {
-      const formattedNaics = criteria.naics_codes.slice(0, 10).map(c =>
-        this._resolveNaicsLabel(c, naicsMap, resolveTo2022NaicsCode, getNaicsName)
-      ).join(', ');
-      lines.push(`- Target NAICS: ${formattedNaics}`);
+      const formattedNaics = this._formatCompressedNaics(criteria.naics_codes, naicsHelpers, 25, candidateNaicsSet);
+      if (formattedNaics) lines.push(`- Target NAICS: ${formattedNaics}`);
     }
 
     return lines.length > 0 ? lines.join('\n') : '- No specific qualitative criteria provided';
@@ -455,10 +470,70 @@ Return ONLY a JSON object in this exact format:
   },
 
   /**
+   * Losslessly compresses NAICS codes by pruning children covered by selected parents.
+   * If a hand-picked list still exceeds maxCodes, prioritizes codes overlapping with
+   * candidateNaicsSet and summarizes the rest grouped by 3-digit subsector.
+   * @private
+   */
+  _formatCompressedNaics(codes, naicsHelpers, maxCodes = 25, candidateNaicsSet = new Set()) {
+    const { naicsMap, resolveTo2022NaicsCode, getNaicsName, compressNaicsCodes } = naicsHelpers || {};
+    const compressed = compressNaicsCodes ? compressNaicsCodes(codes) : codes;
+    if (!compressed.length) return '';
+
+    if (compressed.length <= maxCodes) {
+      return compressed
+        .map(c => this._resolveNaicsLabel(c, naicsMap, resolveTo2022NaicsCode, getNaicsName))
+        .join(', ');
+    }
+
+    // Prioritize codes that match/overlap with any candidate's NAICS codes
+    const prioritized = [];
+    const remaining = [];
+    for (const c of compressed) {
+      const overlaps = candidateNaicsSet.size > 0 && Array.from(candidateNaicsSet).some(cand =>
+        cand === c || cand.startsWith(c) || c.startsWith(cand)
+      );
+      if (overlaps) prioritized.push(c);
+      else remaining.push(c);
+    }
+
+    const directList = prioritized.slice(0, maxCodes);
+    const slotsLeft = maxCodes - directList.length;
+    const directFormatted = directList.map(c =>
+      this._resolveNaicsLabel(c, naicsMap, resolveTo2022NaicsCode, getNaicsName)
+    );
+
+    if (slotsLeft > 0 && remaining.length <= slotsLeft) {
+      return [
+        ...directFormatted,
+        ...remaining.map(c => this._resolveNaicsLabel(c, naicsMap, resolveTo2022NaicsCode, getNaicsName))
+      ].join(', ');
+    }
+
+    // Group remaining codes by 3-digit subsector for compact summary
+    const grouped = new Map();
+    for (const c of remaining) {
+      const prefix = c.length >= 3 ? c.slice(0, 3) : c;
+      if (!grouped.has(prefix)) grouped.set(prefix, []);
+      grouped.get(prefix).push(c);
+    }
+
+    const groupedFormatted = [];
+    for (const [prefix, list] of grouped.entries()) {
+      const subName = naicsMap && getNaicsName ? getNaicsName(prefix, naicsMap) : null;
+      const sample = list.slice(0, 2).join(', ');
+      const extra = list.length > 2 ? `, +${list.length - 2} more` : '';
+      groupedFormatted.push(subName ? `${prefix}x ${subName} (${sample}${extra})` : `${sample}${extra}`);
+    }
+
+    return [...directFormatted, ...groupedFormatted].join(', ');
+  },
+
+  /**
    * Builds a single candidate entry string for the AI prompt.
    * @private
    */
-  _buildCandidateEntry(candidate, index, naicsMap, resolveTo2022NaicsCode, getNaicsName) {
+  _buildCandidateEntry(candidate, index, naicsHelpers) {
     const kw = candidate.categorized_keywords || {};
     const lines = [`[Listing ${index}]`, `  ID: ${candidate.listing_id}`];
 
@@ -473,10 +548,8 @@ Return ONLY a JSON object in this exact format:
     if (kw.differentiation?.length) lines.push(`  Differentiation: ${kw.differentiation.join(', ')}`);
     if (candidate.keywords) lines.push(`  Keywords: ${candidate.keywords}`);
     if (candidate.naics_codes?.length) {
-      const formattedNaics = candidate.naics_codes.slice(0, 8).map(c =>
-        this._resolveNaicsLabel(c, naicsMap, resolveTo2022NaicsCode, getNaicsName)
-      ).join(', ');
-      lines.push(`  NAICS: ${formattedNaics}`);
+      const formattedNaics = this._formatCompressedNaics(candidate.naics_codes, naicsHelpers, 10);
+      if (formattedNaics) lines.push(`  NAICS: ${formattedNaics}`);
     }
 
     const ownershipFlags = [];
