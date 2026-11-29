@@ -47,6 +47,58 @@ export const ndaService = {
   },
 
   /**
+   * Fetches all NDA requests for a buyer organization across all listings,
+   * enriched with buyer-safe listing details and requester profile.
+   */
+  async getBuyerOrgNdaRequests(buyerOrgId) {
+    if (!buyerOrgId) return [];
+
+    const { data: requests, error } = await supabase
+      .from('nda_requests')
+      .select('*')
+      .eq('buyer_org_id', buyerOrgId)
+      .order('updated_at', { ascending: false });
+
+    if (error) throw error;
+    if (!requests || requests.length === 0) return [];
+
+    const listingIds = [...new Set(requests.map((r) => r.listing_id).filter(Boolean))];
+    const userIds = [
+      ...new Set(
+        requests
+          .flatMap((r) => [r.requested_by_user_id, r.buyer_signer_user_id])
+          .filter(Boolean)
+      ),
+    ];
+
+    const [{ data: listings }, { data: users }] = await Promise.all([
+      listingIds.length
+        ? supabase
+            .from('seller_listings')
+            .select(
+              'id, seller_anon_name, status, cim_url, cim_file_name, search_revenue, search_ebitda, locations'
+            )
+            .in('id', listingIds)
+        : Promise.resolve({ data: [] }),
+      userIds.length
+        ? supabase
+            .from('user_profiles')
+            .select('id, name, first_name, last_name, email, title')
+            .in('id', userIds)
+        : Promise.resolve({ data: [] }),
+    ]);
+
+    const listingMap = Object.fromEntries((listings || []).map((l) => [l.id, l]));
+    const userMap = Object.fromEntries((users || []).map((u) => [u.id, u]));
+
+    return requests.map((r) => ({
+      ...r,
+      listing: listingMap[r.listing_id] || null,
+      requested_by: userMap[r.requested_by_user_id] || null,
+    }));
+  },
+
+  /**
    * Fetches all NDA requests for a listing (seller view), enriched with buyer organization details.
    */
   async getSellerListingNdaRequests(listingId) {

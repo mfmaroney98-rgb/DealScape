@@ -5,6 +5,8 @@ import { buyerService } from '../services/buyerService';
 import { matchingService } from '../services/matchingService';
 import { organizationService } from '../services/organizationService';
 import { sellerListingService } from '../services/sellerListingService';
+import { ndaService } from '../services/ndaService';
+import BuyerNdaTracker from './BuyerNdaTracker';
 import { motion, AnimatePresence } from 'framer-motion';
 import { clsx } from 'clsx';
 import {
@@ -42,7 +44,8 @@ import {
   Lock,
   ArrowRight,
   Sun,
-  Moon
+  Moon,
+  FileSignature
 } from 'lucide-react';
 
 const COLORS = [
@@ -109,6 +112,51 @@ export default function BuyerSaaSDashboard({ profile, darkMode, setDarkMode, onS
   const [starredDeals, setStarredDeals] = useState(new Set());
   const [dealStatuses, setDealStatuses] = useState({}); // listingId -> status
   const [requestedCIMs, setRequestedCIMs] = useState(new Set()); // listingId
+
+  // Live organization NDA requests state
+  const [buyerNdaRequests, setBuyerNdaRequests] = useState([]);
+  const [ndaRequestsLoading, setNdaRequestsLoading] = useState(false);
+
+  const refreshNdaRequests = async () => {
+    if (!orgId) return;
+    setNdaRequestsLoading(true);
+    try {
+      const data = await ndaService.getBuyerOrgNdaRequests(orgId);
+      setBuyerNdaRequests(data);
+    } catch (err) {
+      console.error('Failed to load organization NDA requests:', err);
+    } finally {
+      setNdaRequestsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (orgId) {
+      refreshNdaRequests();
+    }
+  }, [orgId]);
+
+  const ndaActionNeededCount = buyerNdaRequests.filter((r) =>
+    ['awaiting_buyer_signature', 'in_redline'].includes(r.status)
+  ).length;
+
+  const ndaStatusByListingId = buyerNdaRequests.reduce((acc, req) => {
+    if (acc[req.listing_id]) return acc; // already sorted by updated_at desc
+    if (req.status === 'executed') {
+      acc[req.listing_id] = req.cim_access_granted ? 'CIM Unlocked' : 'NDA Signed';
+    } else if (req.status === 'awaiting_buyer_signature') {
+      acc[req.listing_id] = 'Ready to Sign';
+    } else if (req.status === 'in_redline') {
+      acc[req.listing_id] = 'In Redline';
+    } else if (req.status === 'awaiting_seller_countersign') {
+      acc[req.listing_id] = 'Awaiting Countersign';
+    } else if (req.status === 'requested') {
+      acc[req.listing_id] = 'NDA Requested';
+    } else if (req.status === 'declined') {
+      acc[req.listing_id] = 'Declined';
+    }
+    return acc;
+  }, {});
 
   // Refs for closing dropdowns
   const dropdownRef = useRef(null);
@@ -566,7 +614,14 @@ export default function BuyerSaaSDashboard({ profile, darkMode, setDarkMode, onS
               { label: 'All Matches', count: activeMatchesCount, bullet: 'bg-blue-500' },
               { label: 'Strong Fit', count: strongMatchesCount, bullet: 'bg-emerald-500' },
               { label: 'Moderate Fit', count: moderateMatchesCount, bullet: 'bg-amber-500' },
-              { label: 'Watchlist', count: shortlistedCount, icon: Bookmark, iconColor: 'text-blue-500' }
+              { label: 'Watchlist', count: shortlistedCount, icon: Bookmark, iconColor: 'text-blue-500' },
+              {
+                label: 'NDA Requests',
+                count: buyerNdaRequests.length,
+                icon: FileSignature,
+                iconColor: 'text-indigo-500',
+                actionCount: ndaActionNeededCount
+              }
             ].map((sf) => {
               const isSelected = activeSmartFilter === sf.label;
               return (
@@ -574,7 +629,7 @@ export default function BuyerSaaSDashboard({ profile, darkMode, setDarkMode, onS
                   key={sf.label}
                   onClick={() => setActiveSmartFilter(sf.label)}
                   className={clsx(
-                    "w-full flex items-center justify-between px-2.5 py-1.5 text-xs font-semibold rounded-lg transition-all",
+                    "w-full flex items-center justify-between px-2.5 py-1.5 text-xs font-semibold rounded-lg transition-all cursor-pointer",
                     isSelected
                       ? "bg-slate-200 text-slate-900 shadow-sm"
                       : "text-slate-600 hover:bg-slate-100 hover:text-slate-800"
@@ -585,9 +640,19 @@ export default function BuyerSaaSDashboard({ profile, darkMode, setDarkMode, onS
                     {sf.icon && <sf.icon size={13} className={sf.iconColor} />}
                     <span className="truncate">{sf.label}</span>
                   </div>
-                  <span className="text-[10px] font-bold text-slate-400 bg-slate-200/50 px-1.5 py-0.5 rounded-full shrink-0">
-                    {sf.count}
-                  </span>
+                  <div className="flex items-center gap-1 shrink-0">
+                    {sf.actionCount > 0 && (
+                      <span
+                        title={`${sf.actionCount} NDA(s) ready for buyer action`}
+                        className="text-[10px] font-bold text-white bg-indigo-600 px-1.5 py-0.5 rounded-full"
+                      >
+                        {sf.actionCount}
+                      </span>
+                    )}
+                    <span className="text-[10px] font-bold text-slate-400 bg-slate-200/50 px-1.5 py-0.5 rounded-full">
+                      {sf.count}
+                    </span>
+                  </div>
                 </button>
               );
             })}
@@ -769,7 +834,16 @@ export default function BuyerSaaSDashboard({ profile, darkMode, setDarkMode, onS
 
         {/* -------------------- 5. DENSE ROW TABLE GRID VIEW (Grouped Section Headers) -------------------- */}
         <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden bg-white">
-          {loading ? (
+          {activeSmartFilter === 'NDA Requests' ? (
+            <BuyerNdaTracker
+              requests={buyerNdaRequests}
+              loading={ndaRequestsLoading}
+              orgId={orgId}
+              currentUser={profile}
+              searchQuery={searchQuery}
+              onRefresh={refreshNdaRequests}
+            />
+          ) : loading ? (
             <div className="h-full flex flex-col items-center justify-center gap-4 text-slate-400 select-none">
               <motion.div
                 animate={{ rotate: 360 }}
@@ -842,7 +916,7 @@ export default function BuyerSaaSDashboard({ profile, darkMode, setDarkMode, onS
                           index={idx + 1}
                           starred={starredDeals.has(match.listing_id)}
                           pinned={pinnedDeals.has(match.listing_id)}
-                          status={dealStatuses[match.listing_id] || 'New'}
+                          status={ndaStatusByListingId[match.listing_id] || dealStatuses[match.listing_id] || 'New'}
                           onStar={toggleStar}
                           onPin={togglePin}
                           onRowClick={(m) => {
@@ -869,7 +943,7 @@ export default function BuyerSaaSDashboard({ profile, darkMode, setDarkMode, onS
                           index={strongMatches.length + idx + 1}
                           starred={starredDeals.has(match.listing_id)}
                           pinned={pinnedDeals.has(match.listing_id)}
-                          status={dealStatuses[match.listing_id] || 'New'}
+                          status={ndaStatusByListingId[match.listing_id] || dealStatuses[match.listing_id] || 'New'}
                           onStar={toggleStar}
                           onPin={togglePin}
                           onRowClick={(m) => {
@@ -896,7 +970,7 @@ export default function BuyerSaaSDashboard({ profile, darkMode, setDarkMode, onS
                           index={strongMatches.length + moderateMatches.length + idx + 1}
                           starred={starredDeals.has(match.listing_id)}
                           pinned={pinnedDeals.has(match.listing_id)}
-                          status={dealStatuses[match.listing_id] || 'New'}
+                          status={ndaStatusByListingId[match.listing_id] || dealStatuses[match.listing_id] || 'New'}
                           onStar={toggleStar}
                           onPin={togglePin}
                           onRowClick={(m) => {
@@ -1415,12 +1489,22 @@ function MatchRow({ match, index, starred, pinned, status, onStar, onPin, onRowC
   // Status DOT styles matching the DealRoom mockup
   const getStatusBullet = (st) => {
     switch (st) {
+      case 'CIM Unlocked':
+        return { bg: 'bg-emerald-500', text: 'text-emerald-700', label: 'CIM Unlocked' };
+      case 'Ready to Sign':
+        return { bg: 'bg-blue-500', text: 'text-blue-600', label: 'Ready to Sign' };
+      case 'In Redline':
+        return { bg: 'bg-purple-500', text: 'text-purple-600', label: 'In Redline' };
+      case 'Awaiting Countersign':
+        return { bg: 'bg-indigo-500', text: 'text-indigo-600', label: 'Awaiting Countersign' };
       case 'Due Diligence':
         return { bg: 'bg-blue-500', text: 'text-blue-600', label: 'Due Diligence' };
       case 'NDA Signed':
-        return { bg: 'bg-purple-500', text: 'text-purple-600', label: 'NDA Signed' };
+        return { bg: 'bg-emerald-500', text: 'text-emerald-600', label: 'NDA Signed' };
       case 'NDA Requested':
         return { bg: 'bg-amber-500', text: 'text-amber-600', label: 'NDA Requested' };
+      case 'Declined':
+        return { bg: 'bg-red-500', text: 'text-red-600', label: 'Declined' };
       case 'Active Fit':
         return { bg: 'bg-emerald-500', text: 'text-emerald-600', label: 'Active Fit' };
       case 'Passed':
