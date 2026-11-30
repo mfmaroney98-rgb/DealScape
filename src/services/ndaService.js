@@ -74,17 +74,17 @@ export const ndaService = {
     const [{ data: listings }, { data: users }] = await Promise.all([
       listingIds.length
         ? supabase
-            .from('seller_listings')
-            .select(
-              'id, seller_anon_name, status, cim_url, cim_file_name, search_revenue, search_ebitda, locations'
-            )
-            .in('id', listingIds)
+          .from('seller_listings')
+          .select(
+            'id, seller_anon_name, status, cim_url, cim_file_name, search_revenue, search_ebitda, locations'
+          )
+          .in('id', listingIds)
         : Promise.resolve({ data: [] }),
       userIds.length
         ? supabase
-            .from('user_profiles')
-            .select('id, name, first_name, last_name, email, title')
-            .in('id', userIds)
+          .from('user_profiles')
+          .select('id, name, first_name, last_name, email, title')
+          .in('id', userIds)
         : Promise.resolve({ data: [] }),
     ]);
 
@@ -129,23 +129,23 @@ export const ndaService = {
     const [{ data: orgs }, { data: users }, { data: withdrawnEvents }] = await Promise.all([
       buyerOrgIds.length
         ? supabase
-            .from('organizations')
-            .select('id, organization_name, buyer_type, website_url, headquarters, organization_summary')
-            .in('id', buyerOrgIds)
+          .from('organizations')
+          .select('id, organization_name, buyer_type, website_url, headquarters, organization_summary')
+          .in('id', buyerOrgIds)
         : Promise.resolve({ data: [] }),
       userIds.length
         ? supabase
-            .from('user_profiles')
-            .select('id, name, first_name, last_name, email, title')
-            .in('id', userIds)
+          .from('user_profiles')
+          .select('id, name, first_name, last_name, email, title')
+          .in('id', userIds)
         : Promise.resolve({ data: [] }),
       withdrawnIds.length
         ? supabase
-            .from('nda_audit_events')
-            .select('nda_request_id, metadata, created_at')
-            .in('nda_request_id', withdrawnIds)
-            .eq('event_type', 'withdrawn')
-            .order('created_at', { ascending: false })
+          .from('nda_audit_events')
+          .select('nda_request_id, metadata, created_at')
+          .in('nda_request_id', withdrawnIds)
+          .eq('event_type', 'withdrawn')
+          .order('created_at', { ascending: false })
         : Promise.resolve({ data: [] }),
     ]);
 
@@ -262,7 +262,7 @@ export const ndaService = {
   }) {
     const { data: existing, error: fetchErr } = await supabase
       .from('nda_requests')
-      .select('source_nda_path, source_nda_file_name, source_nda_sha256')
+      .select('listing_id, source_nda_path, source_nda_file_name, source_nda_sha256')
       .eq('id', ndaRequestId)
       .single();
 
@@ -304,6 +304,30 @@ export const ndaService = {
       sourcePath = tpl.file_path;
       sourceFileName = tpl.file_name;
       sourceSha256 = tpl.file_sha256;
+    } else if (!sourcePath && existing.listing_id) {
+      // Fall back to the listing's currently attached NDA if added after the buyer requested
+      const { data: listingRow } = await supabase
+        .from('seller_listings')
+        .select('nda_template_id, custom_nda_path, custom_nda_file_name, custom_nda_sha256')
+        .eq('id', existing.listing_id)
+        .single();
+
+      if (listingRow?.custom_nda_path) {
+        sourcePath = listingRow.custom_nda_path;
+        sourceFileName = listingRow.custom_nda_file_name;
+        sourceSha256 = listingRow.custom_nda_sha256;
+      } else if (listingRow?.nda_template_id) {
+        const { data: tpl } = await supabase
+          .from('organization_nda_templates')
+          .select('file_path, file_name, file_sha256')
+          .eq('id', listingRow.nda_template_id)
+          .single();
+        if (tpl) {
+          sourcePath = tpl.file_path;
+          sourceFileName = tpl.file_name;
+          sourceSha256 = tpl.file_sha256;
+        }
+      }
     }
 
     if (!sourcePath) {

@@ -721,13 +721,11 @@ export default function SellerListingOverview({ orgId, isCorporate }) {
                                     setDraggedTeamItem(null);
                                     setDragOverTeamItem(null);
                                   }}
-                                  className={`bg-slate-50 dark:bg-slate-800/30 border p-3.5 rounded-xl flex items-start justify-between gap-3 transition-all ${
-                                    isDragging ? 'opacity-50' : ''
-                                  } ${
-                                    isDragOver
+                                  className={`bg-slate-50 dark:bg-slate-800/30 border p-3.5 rounded-xl flex items-start justify-between gap-3 transition-all ${isDragging ? 'opacity-50' : ''
+                                    } ${isDragOver
                                       ? 'border-indigo-500 ring-1 ring-indigo-500/30'
                                       : 'border-slate-200 dark:border-slate-700/40'
-                                  }`}
+                                    }`}
                                 >
                                   <div className="flex items-start gap-2.5 min-w-0">
                                     <GripVertical
@@ -765,9 +763,8 @@ export default function SellerListingOverview({ orgId, isCorporate }) {
                             })
                           ) : !isAdding ? (
                             <div
-                              className={`bg-slate-50 dark:bg-slate-800/30 border border-slate-200 dark:border-transparent px-4 rounded-xl flex items-center justify-center text-center ${
-                                orgUsers.length === 0 ? 'flex-col py-4' : 'h-10'
-                              }`}
+                              className={`bg-slate-50 dark:bg-slate-800/30 border border-slate-200 dark:border-transparent px-4 rounded-xl flex items-center justify-center text-center ${orgUsers.length === 0 ? 'flex-col py-4' : 'h-10'
+                                }`}
                             >
                               <span className="text-sm text-slate-500 italic block">{emptyText}</span>
                               {orgUsers.length === 0 && (
@@ -785,11 +782,11 @@ export default function SellerListingOverview({ orgId, isCorporate }) {
                             const q = teamSearch.trim().toLowerCase();
                             const filteredUsers = q
                               ? availableUsers.filter(u => {
-                                  const fullName = (u.name || [u.first_name, u.last_name].filter(Boolean).join(' ')).toLowerCase();
-                                  const title = (u.title || '').toLowerCase();
-                                  const email = (u.email || '').toLowerCase();
-                                  return fullName.includes(q) || title.includes(q) || email.includes(q);
-                                })
+                                const fullName = (u.name || [u.first_name, u.last_name].filter(Boolean).join(' ')).toLowerCase();
+                                const title = (u.title || '').toLowerCase();
+                                const email = (u.email || '').toLowerCase();
+                                return fullName.includes(q) || title.includes(q) || email.includes(q);
+                              })
                               : availableUsers;
 
                             return (
@@ -889,7 +886,7 @@ export default function SellerListingOverview({ orgId, isCorporate }) {
         )}
 
         {activeTab === 'ndas' && (
-          <SellerNdaPipeline listingId={id} orgId={listing.organization_id || orgId} />
+          <SellerNdaPipeline listingId={id} orgId={listing.organization_id || orgId} listing={listing} />
         )}
 
         {activeTab === 'preview' && (

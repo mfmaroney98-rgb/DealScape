@@ -28,7 +28,7 @@ const STATUS_BADGE = {
   withdrawn: { label: 'Withdrawn', cls: 'bg-slate-500/10 text-slate-400 border-slate-500/20' },
 };
 
-export default function SellerNdaPipeline({ listingId, orgId }) {
+export default function SellerNdaPipeline({ listingId, orgId, listing = null }) {
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -72,8 +72,10 @@ export default function SellerNdaPipeline({ listingId, orgId }) {
     });
   }, [loadRequests, orgId]);
 
+  const hasListingNda = Boolean(listing?.nda_template_id || listing?.custom_nda_path);
+
   const openApproveFlow = (req, forcePicker = false) => {
-    if (!req.source_nda_path || forcePicker) {
+    if ((!req.source_nda_path && !hasListingNda) || forcePicker) {
       const defaultTpl = orgTemplates.find((t) => t.is_default) || orgTemplates[0] || null;
       setSelectedTemplateId(defaultTpl ? defaultTpl.id : '');
       setApproveCustomFile(null);
@@ -198,11 +200,10 @@ export default function SellerNdaPipeline({ listingId, orgId }) {
                     </span>
                     {req.status === 'executed' && (
                       <span
-                        className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold border ${
-                          req.cim_access_granted
+                        className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold border ${req.cim_access_granted
                             ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20'
                             : 'bg-amber-500/10 text-amber-500 border-amber-500/20'
-                        }`}
+                          }`}
                       >
                         {req.cim_access_granted ? <Unlock size={11} /> : <Lock size={11} />}
                         {req.cim_access_granted ? 'CIM Unlocked' : 'CIM Locked'}
@@ -240,7 +241,7 @@ export default function SellerNdaPipeline({ listingId, orgId }) {
                         {actionId === req.id ? <Loader2 className="animate-spin" size={14} /> : <CheckCircle2 size={14} />}
                         Approve &amp; Send NDA
                       </button>
-                      {req.source_nda_path && (
+                      {(req.source_nda_path || hasListingNda) && (
                         <button
                           type="button"
                           disabled={actionId === req.id}
@@ -287,11 +288,10 @@ export default function SellerNdaPipeline({ listingId, orgId }) {
                         type="button"
                         disabled={actionId === req.id}
                         onClick={() => handleToggleCim(req, !req.cim_access_granted)}
-                        className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer disabled:opacity-50 ${
-                          req.cim_access_granted
+                        className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer disabled:opacity-50 ${req.cim_access_granted
                             ? 'border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
                             : 'bg-emerald-600 hover:bg-emerald-700 text-white'
-                        }`}
+                          }`}
                       >
                         {req.cim_access_granted ? <Lock size={14} /> : <Unlock size={14} />}
                         {req.cim_access_granted ? 'Revoke CIM' : 'Grant CIM Access'}

@@ -889,7 +889,7 @@ export default function SellerProfileForm({ userId, orgId, isCorporate = false, 
     );
     if (formData.auto_release_cim_on_nda && !hasAttachedCim) {
       setError(
-        'Automatic CIM release is enabled, so you must upload a CIM PDF first (or disable "Automatically release CIM once NDA is executed").'
+        'Automatic CIM release is enabled, so you must upload a CIM PDF first (or re-enable "Require seller approval before sending CIM").'
       );
       return;
     }
@@ -2296,19 +2296,19 @@ export default function SellerProfileForm({ userId, orgId, isCorporate = false, 
               <input
                 type="checkbox"
                 className="mt-1 h-4 w-4 rounded border-slate-700 bg-slate-900 text-indigo-500 focus:ring-indigo-500"
-                checked={!!formData.auto_release_cim_on_nda}
+                checked={!formData.auto_release_cim_on_nda}
                 onChange={(e) => {
                   if (e.target.checked) {
-                    setShowAutoCimConfirmModal(true);
-                  } else {
                     setFormData((prev) => ({ ...prev, auto_release_cim_on_nda: false }));
+                  } else {
+                    setShowAutoCimConfirmModal(true);
                   }
                 }}
               />
               <div>
-                <div className="font-semibold text-sm">Automatically release CIM once NDA is executed</div>
+                <div className="font-semibold text-sm">Require seller approval before sending CIM</div>
                 <div className="text-xs text-slate-400 mt-0.5">
-                  Default is manual release. When enabled, buyers immediately gain CIM access as soon as the NDA is executed.
+                  After the NDA is executed, your deal team must manually grant CIM access. Uncheck to automatically release the CIM upon execution.
                 </div>
               </div>
             </label>
