@@ -163,9 +163,9 @@ export default function BuyerNdaTracker({
   }
 
   return (
-    <div className="flex flex-col h-full bg-white">
+    <div className="flex flex-col h-full bg-white dark:bg-slate-950">
       {/* Filter Pill Bar */}
-      <div className="px-5 py-3 border-b border-slate-200 bg-[#fafbfd] flex flex-wrap items-center justify-between gap-3">
+      <div className="px-5 py-3 border-b border-slate-200 dark:border-slate-800 bg-[#fafbfd] dark:bg-slate-950/60 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-1.5">
           {[
             { id: 'all', label: 'All Requests', count: counts.all },
@@ -182,14 +182,14 @@ export default function BuyerNdaTracker({
                 onClick={() => setStatusFilter(pill.id)}
                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer border ${
                   active
-                    ? 'bg-slate-900 text-white border-slate-900 shadow-sm'
-                    : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50 hover:text-slate-900'
+                    ? 'bg-blue-600 text-white border-blue-600 shadow-sm'
+                    : 'bg-white dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 <span>{pill.label}</span>
                 <span
                   className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
-                    active ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500'
+                    active ? 'bg-white/20 text-white' : 'bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-300'
                   }`}
                 >
                   {pill.count}
@@ -198,13 +198,13 @@ export default function BuyerNdaTracker({
             );
           })}
         </div>
-        <span className="text-[11px] font-medium text-slate-400">
+        <span className="text-[11px] font-medium text-slate-400 dark:text-slate-500">
           Showing all NDA requests for your organization
         </span>
       </div>
 
       {error && (
-        <div className="mx-5 mt-3 flex items-center gap-2 p-3 rounded-xl bg-red-50 border border-red-200 text-red-600 text-xs font-medium">
+        <div className="mx-5 mt-3 flex items-center gap-2 p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/60 text-red-600 dark:text-red-400 text-xs font-medium">
           <AlertCircle size={15} className="shrink-0" />
           <span>{error}</span>
         </div>
@@ -213,13 +213,13 @@ export default function BuyerNdaTracker({
       {/* Table or Empty State */}
       {filteredRequests.length === 0 ? (
         <div className="flex-1 flex flex-col items-center justify-center p-12 text-center">
-          <div className="w-12 h-12 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-center text-slate-400 mb-3">
+          <div className="w-12 h-12 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-400 mb-3">
             <FileSignature size={22} />
           </div>
-          <h4 className="text-sm font-bold text-slate-800 mb-1">
+          <h4 className="text-sm font-bold text-slate-800 dark:text-slate-200 mb-1">
             {requests.length === 0 ? 'No NDA requests yet' : 'No NDA requests match this filter'}
           </h4>
-          <p className="text-xs text-slate-500 max-w-sm">
+          <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm">
             {requests.length === 0
               ? 'When you or a teammate request an NDA on a listing, its live status, redlines, and CIM access will appear here.'
               : 'Try selecting a different status filter or clearing your search query.'}
@@ -228,8 +228,8 @@ export default function BuyerNdaTracker({
       ) : (
         <div className="flex-1 overflow-y-auto">
           <table className="w-full text-left border-collapse">
-            <thead className="bg-[#fafbfd] border-b border-slate-200 sticky top-0 z-10">
-              <tr className="text-[10px] font-bold uppercase tracking-wider text-slate-400 h-9">
+            <thead className="bg-[#fafbfd] dark:bg-slate-950/60 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-10">
+              <tr className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 h-9">
                 <th className="px-5">Listing</th>
                 <th className="px-4">NDA Status</th>
                 <th className="px-4">CIM Access</th>
@@ -238,7 +238,7 @@ export default function BuyerNdaTracker({
                 <th className="px-5 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-slate-100 dark:divide-slate-800/70">
               {filteredRequests.map((req) => {
                 const meta = STATUS_META[req.status] || STATUS_META.requested;
                 const requesterName =
