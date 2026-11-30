@@ -883,6 +883,17 @@ export default function SellerProfileForm({ userId, orgId, isCorporate = false, 
       return;
     }
 
+    const hasAttachedCim = Boolean(
+      cimFile instanceof File ||
+      (formData.cim_url && !filesToDelete.includes('cim'))
+    );
+    if (formData.auto_release_cim_on_nda && !hasAttachedCim) {
+      setError(
+        'Automatic CIM release is enabled, so you must upload a CIM PDF first (or disable "Automatically release CIM once NDA is executed").'
+      );
+      return;
+    }
+
     setLoading(true);
 
     try {

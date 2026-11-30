@@ -405,6 +405,28 @@ export const ndaService = {
    * Seller manually grants or revokes CIM access after NDA execution.
    */
   async setCimAccess({ ndaRequestId, granted, userId, userOrgId, userEmail }) {
+    if (granted) {
+      const { data: reqRow, error: reqErr } = await supabase
+        .from('nda_requests')
+        .select('listing_id')
+        .eq('id', ndaRequestId)
+        .single();
+      if (reqErr || !reqRow) throw reqErr || new Error('NDA request not found');
+
+      const { data: listingRow, error: listingErr } = await supabase
+        .from('seller_listings')
+        .select('cim_url')
+        .eq('id', reqRow.listing_id)
+        .single();
+      if (listingErr) throw listingErr;
+
+      if (!listingRow?.cim_url) {
+        throw new Error(
+          'No CIM has been uploaded to this listing yet. Upload a CIM via Edit Listing before granting access.'
+        );
+      }
+    }
+
     const nowIso = new Date().toISOString();
     const { data, error } = await supabase
       .from('nda_requests')
