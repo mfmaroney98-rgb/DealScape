@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import * as pdfjsLib from 'pdfjs-dist';
 import pdfWorker from 'pdfjs-dist/build/pdf.worker.mjs?url';
 
@@ -383,6 +384,9 @@ export default function BuyerListingDetail({ previewListing = null, isPreview = 
   const [showNdaModal, setShowNdaModal] = useState(false);
   const [showRequestPrompt, setShowRequestPrompt] = useState(false);
   const [requestNote, setRequestNote] = useState('');
+  const [showWithdrawModal, setShowWithdrawModal] = useState(false);
+  const [withdrawReason, setWithdrawReason] = useState('');
+  const [withdrawing, setWithdrawing] = useState(false);
   const [downloadingCim, setDownloadingCim] = useState(false);
   const [viewingCim, setViewingCim] = useState(false);
   const [downloadingNda, setDownloadingNda] = useState(false);
@@ -908,14 +912,9 @@ export default function BuyerListingDetail({ previewListing = null, isPreview = 
                     </span>
                     <button
                       type="button"
-                      onClick={async () => {
-                        const updated = await ndaService.withdrawNdaRequest({
-                          ndaRequestId: ndaRequest.id,
-                          userId: currentUser?.id,
-                          userOrgId: buyerOrg?.id,
-                          userEmail: currentUser?.email,
-                        });
-                        setNdaRequest(updated);
+                      onClick={() => {
+                        setWithdrawReason('');
+                        setShowWithdrawModal(true);
                       }}
                       className="px-3 py-2.5 rounded-xl border border-border/60 text-xs font-semibold text-muted-foreground hover:text-red-500 cursor-pointer"
                     >
@@ -1545,6 +1544,63 @@ export default function BuyerListingDetail({ previewListing = null, isPreview = 
                   </div>
                 </div>
               </div>
+            )}
+
+            {showWithdrawModal && createPortal(
+              <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4">
+                <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl w-full max-w-md p-6 space-y-4">
+                  <h3 className="text-lg font-bold text-foreground">Withdraw NDA Request?</h3>
+                  <p className="text-xs text-muted-foreground">
+                    Are you sure you want to withdraw your organization’s NDA request for this listing? You can submit a new request later if needed.
+                  </p>
+                  <textarea
+                    className="form-input w-full min-h-[90px]"
+                    placeholder="Optional message (e.g. reason for withdrawing, timing update)..."
+                    value={withdrawReason}
+                    onChange={(e) => setWithdrawReason(e.target.value)}
+                  />
+                  <div className="flex justify-end gap-2">
+                    <button
+                      type="button"
+                      disabled={withdrawing}
+                      onClick={() => setShowWithdrawModal(false)}
+                      className="px-4 py-2 rounded-xl border border-border/60 text-sm font-medium text-muted-foreground hover:text-foreground cursor-pointer disabled:opacity-50"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      disabled={withdrawing}
+                      onClick={async () => {
+                        if (!ndaRequest?.id) return;
+                        setWithdrawing(true);
+                        setNdaError(null);
+                        try {
+                          const updated = await ndaService.withdrawNdaRequest({
+                            ndaRequestId: ndaRequest.id,
+                            userId: currentUser?.id,
+                            userOrgId: buyerOrg?.id,
+                            userEmail: currentUser?.email,
+                            reason: withdrawReason,
+                          });
+                          setNdaRequest(updated);
+                          setShowWithdrawModal(false);
+                          setWithdrawReason('');
+                        } catch (err) {
+                          setNdaError(err.message || 'Failed to withdraw NDA request.');
+                        } finally {
+                          setWithdrawing(false);
+                        }
+                      }}
+                      className="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-red-600 text-white text-sm font-semibold hover:bg-red-700 cursor-pointer disabled:opacity-50"
+                    >
+                      {withdrawing && <Loader2 size={14} className="animate-spin" />}
+                      Withdraw Request
+                    </button>
+                  </div>
+                </div>
+              </div>,
+              document.body
             )}
 
             <NdaSigningModal

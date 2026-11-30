@@ -122,7 +122,11 @@ export const ndaService = {
       ),
     ];
 
-    const [{ data: orgs }, { data: users }] = await Promise.all([
+    const withdrawnIds = requests
+      .filter((r) => r.status === 'withdrawn')
+      .map((r) => r.id);
+
+    const [{ data: orgs }, { data: users }, { data: withdrawnEvents }] = await Promise.all([
       buyerOrgIds.length
         ? supabase
             .from('organizations')
@@ -135,15 +139,30 @@ export const ndaService = {
             .select('id, name, first_name, last_name, email, title')
             .in('id', userIds)
         : Promise.resolve({ data: [] }),
+      withdrawnIds.length
+        ? supabase
+            .from('nda_audit_events')
+            .select('nda_request_id, metadata, created_at')
+            .in('nda_request_id', withdrawnIds)
+            .eq('event_type', 'withdrawn')
+            .order('created_at', { ascending: false })
+        : Promise.resolve({ data: [] }),
     ]);
 
     const orgMap = Object.fromEntries((orgs || []).map((o) => [o.id, o]));
     const userMap = Object.fromEntries((users || []).map((u) => [u.id, u]));
+    const withdrawalReasonMap = {};
+    (withdrawnEvents || []).forEach((ev) => {
+      if (!withdrawalReasonMap[ev.nda_request_id] && ev.metadata?.reason) {
+        withdrawalReasonMap[ev.nda_request_id] = ev.metadata.reason;
+      }
+    });
 
     return requests.map((r) => ({
       ...r,
       buyer_org: orgMap[r.buyer_org_id] || null,
       requested_by: userMap[r.requested_by_user_id] || null,
+      withdrawal_reason: withdrawalReasonMap[r.id] || null,
     }));
   },
 
@@ -356,7 +375,7 @@ export const ndaService = {
   /**
    * Buyer withdraws an active NDA request prior to execution.
    */
-  async withdrawNdaRequest({ ndaRequestId, userId, userOrgId, userEmail }) {
+  async withdrawNdaRequest({ ndaRequestId, userId, userOrgId, userEmail, reason = '' }) {
     const nowIso = new Date().toISOString();
     const { data, error } = await supabase
       .from('nda_requests')
@@ -376,6 +395,7 @@ export const ndaService = {
       actorUserId: userId,
       actorOrgId: userOrgId,
       actorEmail: userEmail,
+      metadata: { reason: reason?.trim() || null },
     });
 
     return data;

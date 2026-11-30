@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { signingService } from '../services/signingService';
 import { ndaService } from '../services/ndaService';
 import { ndaTemplateService } from '../services/ndaTemplateService';
@@ -87,18 +88,21 @@ export default function NdaSigningModal({
 
     if (ndaRequest.status === 'in_redline') {
       setActiveTab('redline');
-    } else if (canSign || ndaRequest.status === 'executed') {
-      setActiveTab('sign');
     } else {
-      setActiveTab('redline');
+      setActiveTab('sign');
     }
 
-    setLoadingPdf(true);
-    signingService
-      .getEmbeddedSignUrl({ ndaRequestId: ndaRequest.id })
-      .then((res) => setPdfUrl(res.url))
-      .catch((err) => setError(err.message || 'Failed to load NDA PDF'))
-      .finally(() => setLoadingPdf(false));
+    if (ndaRequest.source_nda_path) {
+      setLoadingPdf(true);
+      signingService
+        .getEmbeddedSignUrl({ ndaRequestId: ndaRequest.id })
+        .then((res) => setPdfUrl(res.url))
+        .catch((err) => setError(err.message || 'Failed to load NDA PDF'))
+        .finally(() => setLoadingPdf(false));
+    } else {
+      setPdfUrl(null);
+      setLoadingPdf(false);
+    }
 
     setLoadingMeta(true);
     Promise.all([
@@ -222,8 +226,8 @@ export default function NdaSigningModal({
     }
   };
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4">
+  return createPortal(
+    <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4">
       <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden">
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800">
@@ -238,7 +242,7 @@ export default function NdaSigningModal({
                   : 'Non-Disclosure Agreement'}
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                {ndaRequest.source_nda_file_name} · Provider: {ndaRequest.signing_provider}
+                {ndaRequest.source_nda_file_name || 'Pending Seller NDA'} · Provider: {ndaRequest.signing_provider}
               </p>
             </div>
           </div>
@@ -322,8 +326,10 @@ export default function NdaSigningModal({
                     className="w-full h-[460px] rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-100"
                   />
                 ) : (
-                  <div className="h-[460px] rounded-xl border border-slate-200 dark:border-slate-800 flex items-center justify-center text-sm text-slate-500">
-                    Unable to preview PDF.
+                  <div className="h-[460px] rounded-xl border border-slate-200 dark:border-slate-800 flex items-center justify-center text-sm text-slate-500 px-6 text-center">
+                    {ndaRequest.source_nda_path
+                      ? 'Unable to preview PDF.'
+                      : 'No NDA document has been attached by the seller yet.'}
                   </div>
                 )}
               </div>
@@ -607,6 +613,11 @@ export default function NdaSigningModal({
                           {EVENT_LABELS[ev.event_type] || ev.event_type}
                         </span>
                         <span className="text-slate-500 ml-2">by {ev.actor_email || 'system'}</span>
+                        {(ev.metadata?.reason || ev.metadata?.note || ev.metadata?.comment) && (
+                          <div className="text-xs text-slate-600 dark:text-slate-300 mt-1">
+                            “{ev.metadata.reason || ev.metadata.note || ev.metadata.comment}”
+                          </div>
+                        )}
                         {ev.document_sha256 && (
                           <div className="text-[11px] text-slate-400 font-mono">
                             SHA-256: {ev.document_sha256.slice(0, 16)}…
@@ -624,6 +635,7 @@ export default function NdaSigningModal({
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

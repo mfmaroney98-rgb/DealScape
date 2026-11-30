@@ -33,6 +33,14 @@ export const signingService = {
 
     if (error) throw error;
 
+    if (!req.source_nda_path) {
+      return {
+        provider: req.signing_provider || 'internal_v1',
+        url: null,
+        ndaRequest: req,
+      };
+    }
+
     const { data: signed, error: urlError } = await supabase.storage
       .from('nda_documents')
       .createSignedUrl(req.source_nda_path, 300);

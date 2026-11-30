@@ -942,6 +942,24 @@ function App() {
             }
           />
           <Route
+            path="/dashboard/buyer/listing/:listingId"
+            element={
+              session ? (
+                profile === undefined ? (
+                  <div className="min-h-screen flex items-center justify-center">
+                    <Loader2 className="animate-spin text-indigo-500" size={32} />
+                  </div>
+                ) : (profile?.role === 'buyer' || profile?.role === 'corporate') ? (
+                  <BuyerListingDetail orgId={activeOrgId} />
+                ) : (
+                  <Navigate to="/dashboard/seller" replace />
+                )
+              ) : (
+                <Navigate to="/" />
+              )
+            }
+          />
+          <Route
             path="/dashboard"
             element={
               session ? (

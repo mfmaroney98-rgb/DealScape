@@ -221,6 +221,11 @@ export default function SellerNdaPipeline({ listingId, orgId }) {
                       “{req.request_note}”
                     </div>
                   )}
+                  {req.status === 'withdrawn' && req.withdrawal_reason && (
+                    <div className="text-xs text-slate-600 dark:text-slate-300 bg-slate-100/70 dark:bg-slate-800/50 border border-slate-200/70 dark:border-slate-700/60 px-3 py-2 rounded-lg mt-1">
+                      <span className="font-semibold text-slate-700 dark:text-slate-200">Withdrawn note:</span> “{req.withdrawal_reason}”
+                    </div>
+                  )}
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2 shrink-0">

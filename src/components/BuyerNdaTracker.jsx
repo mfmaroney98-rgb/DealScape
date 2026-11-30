@@ -1,7 +1,6 @@
 import { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { signingService } from '../services/signingService';
-import { sellerListingService } from '../services/sellerListingService';
 import NdaSigningModal from './NdaSigningModal';
 import {
   FileSignature,
@@ -11,7 +10,6 @@ import {
   Lock,
   Unlock,
   Download,
-  ExternalLink,
   AlertCircle,
   MessageSquare,
 } from 'lucide-react';
@@ -150,32 +148,6 @@ export default function BuyerNdaTracker({
       await triggerDownload(url, req.source_nda_file_name || 'Executed_NDA.pdf');
     } catch (err) {
       setError(err.message || 'Could not download executed NDA.');
-    } finally {
-      setBusyKey(null);
-    }
-  };
-
-  const handleViewCim = async (req) => {
-    setBusyKey(`view-cim-${req.id}`);
-    setError(null);
-    try {
-      const { signedUrl } = await sellerListingService.getSecureDocumentUrl(req.listing_id, 'cim');
-      window.open(signedUrl, '_blank', 'noopener,noreferrer');
-    } catch (err) {
-      setError(err.message || 'Could not open CIM.');
-    } finally {
-      setBusyKey(null);
-    }
-  };
-
-  const handleDownloadCim = async (req) => {
-    setBusyKey(`dl-cim-${req.id}`);
-    setError(null);
-    try {
-      const { signedUrl, fileName } = await sellerListingService.getSecureDocumentUrl(req.listing_id, 'cim');
-      await triggerDownload(signedUrl, fileName || req.listing?.cim_file_name || 'CIM.pdf');
-    } catch (err) {
-      setError(err.message || 'Could not download CIM.');
     } finally {
       setBusyKey(null);
     }
@@ -383,37 +355,6 @@ export default function BuyerNdaTracker({
                                 )}
                               </button>
                             </div>
-
-                            {req.cim_access_granted && req.listing?.cim_url && (
-                              <div className="inline-flex items-center gap-1 ml-1">
-                                <button
-                                  type="button"
-                                  onClick={() => handleViewCim(req)}
-                                  disabled={busyKey === `view-cim-${req.id}`}
-                                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition-all cursor-pointer disabled:opacity-50"
-                                >
-                                  {busyKey === `view-cim-${req.id}` ? (
-                                    <Loader2 size={12} className="animate-spin" />
-                                  ) : (
-                                    <Unlock size={12} />
-                                  )}
-                                  View CIM
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => handleDownloadCim(req)}
-                                  disabled={busyKey === `dl-cim-${req.id}`}
-                                  title="Download CIM"
-                                  className="inline-flex items-center justify-center p-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white transition-all cursor-pointer disabled:opacity-50"
-                                >
-                                  {busyKey === `dl-cim-${req.id}` ? (
-                                    <Loader2 size={13} className="animate-spin" />
-                                  ) : (
-                                    <Download size={13} />
-                                  )}
-                                </button>
-                              </div>
-                            )}
                           </>
                         )}
 
@@ -426,14 +367,6 @@ export default function BuyerNdaTracker({
                             <Clock size={12} /> Details
                           </button>
                         )}
-
-                        <Link
-                          to={`/dashboard/buyer/listing/${req.listing_id}`}
-                          title="Open Listing"
-                          className="inline-flex items-center justify-center p-1.5 rounded-lg border border-slate-200 text-slate-500 hover:text-blue-600 hover:border-blue-200 hover:bg-blue-50 transition-all"
-                        >
-                          <ExternalLink size={13} />
-                        </Link>
                       </div>
                     </td>
                   </tr>
