@@ -833,7 +833,7 @@ export default function BuyerSaaSDashboard({ profile, darkMode, setDarkMode, onS
         </div>
 
         {/* -------------------- 5. DENSE ROW TABLE GRID VIEW (Grouped Section Headers) -------------------- */}
-        <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden bg-white">
+        <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden bg-white dark:bg-slate-950">
           {activeSmartFilter === 'NDA Requests' ? (
             <BuyerNdaTracker
               requests={buyerNdaRequests}
@@ -885,8 +885,8 @@ export default function BuyerSaaSDashboard({ profile, darkMode, setDarkMode, onS
                 </div>
               )}
               <table className="w-full text-left border-collapse select-none">
-                <thead className="bg-[#fafbfd] border-b border-slate-200 sticky top-0 z-10 shadow-sm">
-                  <tr className="text-[10px] font-bold text-slate-400 tracking-wider h-9">
+                <thead className="bg-[#fafbfd] dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-10 shadow-sm">
+                  <tr className="text-[10px] font-bold text-slate-400 dark:text-slate-500 tracking-wider h-9">
                     <th className="w-10 text-center pl-2">
                       <input type="checkbox" className="rounded border-slate-300 text-blue-600 focus:ring-blue-500" readOnly />
                     </th>

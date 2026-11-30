@@ -165,7 +165,7 @@ export default function BuyerNdaTracker({
   return (
     <div className="flex flex-col h-full bg-white dark:bg-slate-950">
       {/* Filter Pill Bar */}
-      <div className="px-5 py-3 border-b border-slate-200 dark:border-slate-800 bg-[#fafbfd] dark:bg-slate-950/60 flex flex-wrap items-center justify-between gap-3">
+      <div className="px-5 py-3 border-b border-slate-200 dark:border-slate-800 bg-[#fafbfd] dark:bg-slate-950 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-1.5">
           {[
             { id: 'all', label: 'All Requests', count: counts.all },
@@ -228,7 +228,7 @@ export default function BuyerNdaTracker({
       ) : (
         <div className="flex-1 overflow-y-auto">
           <table className="w-full text-left border-collapse">
-            <thead className="bg-[#fafbfd] dark:bg-slate-950/60 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-10">
+            <thead className="bg-[#fafbfd] dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-10">
               <tr className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 h-9">
                 <th className="px-5">Listing</th>
                 <th className="px-4">NDA Status</th>
