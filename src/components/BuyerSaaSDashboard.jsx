@@ -803,18 +803,18 @@ export default function BuyerSaaSDashboard({ profile, darkMode, setDarkMode, onS
               {/* Reset filter */}
               {!['Watchlist', 'NDA Requests'].includes(activeSmartFilter) &&
                 (searchQuery || filterIndustry !== 'All' || filterRegion !== 'All' || activeSmartFilter !== 'All Matches') && (
-                <button
-                  onClick={() => {
-                    setSearchQuery('');
-                    setFilterIndustry('All');
-                    setFilterRegion('All');
-                    setActiveSmartFilter('All Matches');
-                  }}
-                  className="px-2.5 py-1.5 text-xs text-red-500 hover:text-red-700 hover:bg-red-50 font-bold rounded-lg transition-colors border border-transparent hover:border-red-200"
-                >
-                  Clear Filters
-                </button>
-              )}
+                  <button
+                    onClick={() => {
+                      setSearchQuery('');
+                      setFilterIndustry('All');
+                      setFilterRegion('All');
+                      setActiveSmartFilter('All Matches');
+                    }}
+                    className="px-2.5 py-1.5 text-xs text-red-500 hover:text-red-700 hover:bg-red-50 font-bold rounded-lg transition-colors border border-transparent hover:border-red-200"
+                  >
+                    Clear Filters
+                  </button>
+                )}
             </div>
           </div>
 
