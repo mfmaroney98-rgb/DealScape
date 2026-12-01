@@ -1273,6 +1273,24 @@ export default function SellerProfileForm({ userId, orgId, isCorporate = false, 
               </div>
             </div>
 
+            <div>
+              <label className="form-label flex items-center gap-2">
+                <FileText size={16} className="text-slate-400" />
+                Anonymous Business Summary
+              </label>
+              <textarea
+                name="summary"
+                rows={4}
+                className={getInputClass('summary', 'form-input')}
+                placeholder="e.g. A leading developer of cloud-based scheduling software for dental clinics, serving over 500 active practices across the US with a highly predictable, recurring subscription revenue model."
+                value={formData.summary || ''}
+                onChange={handleChange}
+              />
+              <p className="text-xs text-slate-500 mt-2">
+                Visible to buyers <strong>before</strong> NDA signing. Keep it anonymous—do not include your company name, brand names, or identifying details.
+              </p>
+            </div>
+
             <div style={{ display: 'flex', flexDirection: 'row', gap: '24px' }}>
               <div style={{ flex: 1 }}>
                 <label className="form-label flex items-center gap-2">

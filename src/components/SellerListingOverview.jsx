@@ -379,6 +379,20 @@ export default function SellerListingOverview({ orgId, isCorporate }) {
                 </div>
               </div>
 
+              {/* Business Summary */}
+              <div className="p-6 rounded-2xl border border-slate-200/60 dark:border-slate-700/40">
+                <h3 className="text-xl font-bold mb-3 text-indigo-400 dark:text-white">Business Summary</h3>
+                {listing.summary ? (
+                  <p className="text-sm leading-relaxed text-slate-700 dark:text-slate-300 whitespace-pre-line">
+                    {listing.summary}
+                  </p>
+                ) : (
+                  <p className="text-sm text-slate-500 dark:text-slate-400 italic">
+                    No anonymous business summary added yet. Edit the listing to add one.
+                  </p>
+                )}
+              </div>
+
               {/* Buyer Information (Mock) */}
               <div className="p-6 rounded-2xl border border-slate-200/60 dark:border-slate-700/40">
                 <h3 className="text-xl font-bold mb-4 text-indigo-400 dark:text-white">Buyer Information</h3>
