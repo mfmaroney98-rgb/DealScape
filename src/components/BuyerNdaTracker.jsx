@@ -226,16 +226,16 @@ export default function BuyerNdaTracker({
           </p>
         </div>
       ) : (
-        <div className="flex-1 overflow-y-auto">
-          <table className="w-full text-left border-collapse">
+        <div className="flex-1 overflow-auto">
+          <table className="w-full min-w-[1020px] table-fixed text-left border-collapse">
             <thead className="bg-[#fafbfd] dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-10">
               <tr className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 h-9">
-                <th className="px-5">Listing</th>
-                <th className="px-4">NDA Status</th>
-                <th className="px-4">CIM Access</th>
-                <th className="px-4">Requested By</th>
-                <th className="px-4">Updated</th>
-                <th className="px-5 text-right">Actions</th>
+                <th className="px-5 w-[280px]">Listing</th>
+                <th className="px-4 w-[160px]">NDA Status</th>
+                <th className="px-4 w-[130px]">CIM Access</th>
+                <th className="px-4 w-[150px]">Requested By</th>
+                <th className="px-4 w-[110px]">Updated</th>
+                <th className="px-5 w-[190px] text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800/70">
@@ -249,16 +249,16 @@ export default function BuyerNdaTracker({
 
                 return (
                   <tr key={req.id} className="hover:bg-slate-50/70 transition-colors">
-                    <td className="px-5 py-3.5">
-                      <div className="flex items-center gap-2">
+                    <td className="px-5 py-3.5 align-top">
+                      <div className="flex flex-wrap items-center gap-2">
                         <Link
                           to={`/dashboard/buyer/listing/${req.listing_id}`}
-                          className="text-xs font-bold text-slate-900 hover:text-blue-600 hover:underline transition-colors"
+                          className="text-xs font-bold text-slate-900 hover:text-blue-600 hover:underline transition-colors break-words whitespace-normal"
                         >
                           {req.listing?.seller_anon_name || 'Untitled Project'}
                         </Link>
                         {req.listing?.status && req.listing.status !== 'Active' && (
-                          <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-500 border border-slate-200">
+                          <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-500 border border-slate-200 shrink-0">
                             {req.listing.status}
                           </span>
                         )}

@@ -490,8 +490,6 @@ export default function BuyerSaaSDashboard({ profile, darkMode, setDarkMode, onS
   const weakMatches = filteredMatches.filter(m => m.match_tier === 'Weak');
 
   const activeMatchesCount = matches.length;
-  const strongMatchesCount = matches.filter(m => m.match_tier === 'Strong').length;
-  const moderateMatchesCount = matches.filter(m => m.match_tier === 'Moderate').length;
   const weakMatchesCount = matches.filter(m => m.match_tier === 'Weak').length;
   const shortlistedCount = starredDeals.size;
 
@@ -631,8 +629,6 @@ export default function BuyerSaaSDashboard({ profile, darkMode, setDarkMode, onS
 
             {[
               { label: 'All Matches', count: activeMatchesCount, bullet: 'bg-blue-500' },
-              { label: 'Strong Fit', count: strongMatchesCount, bullet: 'bg-emerald-500' },
-              { label: 'Moderate Fit', count: moderateMatchesCount, bullet: 'bg-amber-500' },
               { label: 'Watchlist', count: shortlistedCount, icon: Bookmark, iconColor: 'text-blue-500' },
               {
                 label: 'NDA Requests',
@@ -805,7 +801,8 @@ export default function BuyerSaaSDashboard({ profile, darkMode, setDarkMode, onS
             {/* Dropdown filters (clicking opens custom flyouts) */}
             <div className="flex items-center gap-1.5 relative" ref={dropdownRef}>
               {/* Reset filter */}
-              {(searchQuery || filterIndustry !== 'All' || filterRegion !== 'All' || activeSmartFilter !== 'All Matches') && (
+              {!['Watchlist', 'NDA Requests'].includes(activeSmartFilter) &&
+                (searchQuery || filterIndustry !== 'All' || filterRegion !== 'All' || activeSmartFilter !== 'All Matches') && (
                 <button
                   onClick={() => {
                     setSearchQuery('');
@@ -852,7 +849,7 @@ export default function BuyerSaaSDashboard({ profile, darkMode, setDarkMode, onS
         </div>
 
         {/* -------------------- 5. DENSE ROW TABLE GRID VIEW (Grouped Section Headers) -------------------- */}
-        <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden bg-white dark:bg-slate-950">
+        <div className="flex-1 min-h-0 overflow-auto bg-white dark:bg-slate-950">
           {activeSmartFilter === 'NDA Requests' ? (
             <BuyerNdaTracker
               requests={buyerNdaRequests}
