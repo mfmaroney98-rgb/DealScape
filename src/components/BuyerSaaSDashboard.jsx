@@ -6,6 +6,7 @@ import { matchingService } from '../services/matchingService';
 import { organizationService } from '../services/organizationService';
 import { sellerListingService } from '../services/sellerListingService';
 import { ndaService } from '../services/ndaService';
+import { watchlistService } from '../services/watchlistService';
 import BuyerNdaTracker from './BuyerNdaTracker';
 import { motion, AnimatePresence } from 'framer-motion';
 import { clsx } from 'clsx';
@@ -133,6 +134,9 @@ export default function BuyerSaaSDashboard({ profile, darkMode, setDarkMode, onS
   useEffect(() => {
     if (orgId) {
       refreshNdaRequests();
+      watchlistService.getWatchlistListingIds(orgId).then(ids => {
+        setStarredDeals(ids);
+      });
     }
   }, [orgId]);
 
@@ -366,22 +370,37 @@ export default function BuyerSaaSDashboard({ profile, darkMode, setDarkMode, onS
     });
   };
 
-  const toggleStar = (id) => {
+  const toggleStar = async (id) => {
+    const wasStarred = starredDeals.has(id);
     setStarredDeals(prev => {
       const next = new Set(prev);
-      if (next.has(id)) {
+      if (wasStarred) {
         next.delete(id);
-        triggerNotification("Listing Removed from Watchlist");
       } else {
         next.add(id);
-        triggerNotification("Listing added to Watchlist.");
       }
       return next;
     });
-  };
+    triggerNotification(wasStarred ? "Listing Removed from Watchlist" : "Listing added to Watchlist.");
 
-  const handleStatusChange = (listingId, status) => {
-    setDealStatuses(prev => ({ ...prev, [listingId]: status }));
+    if (!orgId) return;
+    try {
+      if (wasStarred) {
+        await watchlistService.removeFromWatchlist(orgId, id);
+      } else {
+        await watchlistService.addToWatchlist(orgId, id, profile?.id);
+      }
+    } catch (err) {
+      console.error('Failed to update watchlist:', err);
+      // Revert optimistic state on failure
+      setStarredDeals(prev => {
+        const next = new Set(prev);
+        if (wasStarred) next.add(id);
+        else next.delete(id);
+        return next;
+      });
+      triggerNotification("Failed to update Watchlist.");
+    }
   };
 
   const requestCIM = (listingId) => {
@@ -1093,22 +1112,6 @@ export default function BuyerSaaSDashboard({ profile, darkMode, setDarkMode, onS
                       {Math.round(selectedMatch.total_score)}
                     </span>
                     <span className="text-[9px] font-bold text-slate-400 mt-1 uppercase">Fit Score</span>
-                  </div>
-                </div>
-
-                {/* Deal State Control Dropdown */}
-                <div className="flex items-center gap-3 py-3 border-t border-slate-100 mt-4">
-                  <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Deal Stage:</span>
-                  <div className="relative">
-                    <select
-                      value={dealStatuses[selectedMatch.listing_id] || 'New'}
-                      onChange={(e) => handleStatusChange(selectedMatch.listing_id, e.target.value)}
-                      className="text-xs font-semibold bg-slate-50 border border-slate-200 rounded px-2.5 py-1 text-slate-700 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 cursor-pointer shadow-sm"
-                    >
-                      {['New', 'Active Fit', 'NDA Requested', 'NDA Signed', 'Due Diligence', 'Passed'].map((st) => (
-                        <option key={st} value={st}>{st}</option>
-                      ))}
-                    </select>
                   </div>
                 </div>
               </div>

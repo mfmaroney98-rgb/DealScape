@@ -9,6 +9,7 @@ import { useParams, useLocation, Link } from 'react-router-dom';
 import { sellerListingService } from '../services/sellerListingService';
 import { organizationService } from '../services/organizationService';
 import { ndaService } from '../services/ndaService';
+import { watchlistService } from '../services/watchlistService';
 import { signingService } from '../services/signingService';
 import { supabase } from '../lib/supabase';
 import NdaSigningModal from './NdaSigningModal';
@@ -390,6 +391,8 @@ export default function BuyerListingDetail({ previewListing = null, isPreview = 
   const [downloadingCim, setDownloadingCim] = useState(false);
   const [viewingCim, setViewingCim] = useState(false);
   const [downloadingNda, setDownloadingNda] = useState(false);
+  const [isSaved, setIsSaved] = useState(false);
+  const [savingWatchlist, setSavingWatchlist] = useState(false);
 
   useEffect(() => {
     fetchNaicsMap()
@@ -504,13 +507,15 @@ export default function BuyerListingDetail({ previewListing = null, isPreview = 
         }
 
         if (resolvedOrgId) {
-          const [org, req] = await Promise.all([
+          const [org, req, saved] = await Promise.all([
             organizationService.getOrganization(resolvedOrgId).catch(() => null),
             ndaService.getBuyerNdaForListing(listingId, resolvedOrgId).catch(() => null),
+            watchlistService.isInWatchlist(resolvedOrgId, listingId).catch(() => false),
           ]);
           if (active) {
             setBuyerOrg(org);
             setNdaRequest(req);
+            setIsSaved(saved);
           }
         }
       } catch (err) {
@@ -531,6 +536,25 @@ export default function BuyerListingDetail({ previewListing = null, isPreview = 
     buyerOrg?.buyer_type &&
     (buyerOrg?.organization_summary || buyerOrg?.website_url)
   );
+
+  const handleToggleSave = async () => {
+    if (isPreview || savingWatchlist || !listingId || !buyerOrg?.id) return;
+    const nextSaved = !isSaved;
+    setIsSaved(nextSaved);
+    setSavingWatchlist(true);
+    try {
+      if (nextSaved) {
+        await watchlistService.addToWatchlist(buyerOrg.id, listingId, currentUser?.id);
+      } else {
+        await watchlistService.removeFromWatchlist(buyerOrg.id, listingId);
+      }
+    } catch (err) {
+      console.error('Failed to update watchlist:', err);
+      setIsSaved(!nextSaved);
+    } finally {
+      setSavingWatchlist(false);
+    }
+  };
 
   const handleRequestNdaClick = () => {
     setNdaError(null);
@@ -873,12 +897,18 @@ export default function BuyerListingDetail({ previewListing = null, isPreview = 
               {/* Action buttons */}
               <div className="flex flex-wrap items-center gap-3 shrink-0">
                 <button
-                  title={isPreview ? "Disabled in preview mode" : "Save listing (coming soon)"}
-                  disabled={isPreview}
-                  className="flex items-center gap-2 px-4 py-2.5 rounded-xl border border-border/60 text-muted-foreground hover:text-foreground hover:border-accent/40 hover:bg-accent/5 transition-all text-sm font-medium disabled:opacity-60 disabled:cursor-not-allowed"
+                  type="button"
+                  onClick={handleToggleSave}
+                  title={isPreview ? "Disabled in preview mode" : isSaved ? "Remove from Watchlist" : "Save to Watchlist"}
+                  disabled={isPreview || savingWatchlist || !buyerOrg?.id}
+                  className={`flex items-center gap-2 px-4 py-2.5 rounded-xl border transition-all text-sm font-medium disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer ${
+                    isSaved
+                      ? 'border-blue-500/40 bg-blue-500/10 text-blue-600 dark:text-blue-400 hover:bg-blue-500/15'
+                      : 'border-border/60 text-muted-foreground hover:text-foreground hover:border-accent/40 hover:bg-accent/5'
+                  }`}
                 >
-                  <Bookmark size={15} />
-                  Save
+                  <Bookmark size={15} className={isSaved ? 'fill-current' : ''} />
+                  {isSaved ? 'Saved' : 'Save'}
                 </button>
 
                 {isPreview ? (
