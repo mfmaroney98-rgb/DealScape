@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { organizationService } from '../services/organizationService';
 import { buyerService } from '../services/buyerService';
+import OrganizationUsersSection from './OrganizationUsersSection';
 import { 
   Building2, 
   Globe, 
@@ -21,11 +22,13 @@ import {
   ExternalLink
 } from 'lucide-react';
 
-export default function BuyerProfileForm({ orgId, onComplete }) {
+export default function BuyerProfileForm({ userId, orgId, onComplete }) {
+  const [activeTab, setActiveTab] = useState('profile'); // 'profile' | 'users'
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
   const [success, setSuccess] = useState(false);
+  const [orgUsers, setOrgUsers] = useState([]);
   const navigate = useNavigate();
 
   const [formData, setFormData] = useState({
@@ -44,8 +47,12 @@ export default function BuyerProfileForm({ orgId, onComplete }) {
     const fetchData = async () => {
       try {
         setLoading(true);
-        // 1. Fetch current organization data
-        const org = await organizationService.getOrganization(orgId);
+        // 1. Fetch current organization data and users
+        const [org, users] = await Promise.all([
+          organizationService.getOrganization(orgId),
+          organizationService.getOrganizationUsers(orgId)
+        ]);
+        setOrgUsers(users || []);
         
         // 2. Map existing data
         const updatedData = {
@@ -182,19 +189,51 @@ export default function BuyerProfileForm({ orgId, onComplete }) {
         <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-indigo-500/10 blur-[120px] rounded-full" />
       </div>
 
-      <div className="max-w-3xl mx-auto py-12">
+      <div className="max-w-4xl mx-auto py-12">
         <Link to="/dashboard/buyer" className="inline-flex items-center gap-2 text-slate-400 hover:text-white transition-colors mb-8">
           <ArrowLeft size={16} /> Back to Dashboard
         </Link>
         
-        <div className="mb-12">
+        <div className="mb-8">
           <div className="inline-flex items-center justify-center w-12 h-12 bg-indigo-500/10 rounded-xl mb-4">
             <Users className="text-indigo-400" size={24} />
           </div>
           <h1 className="text-4xl font-black tracking-tight mb-2">Buyer Profile</h1>
-          <p className="text-slate-400">Update your organization's general profile and investment identity.</p>
+          <p className="text-slate-400">Update your organization's general profile, investment identity, and team members.</p>
         </div>
 
+        {/* Tabs */}
+        <div className="flex flex-wrap gap-2 mb-8 p-1.5 bg-slate-100 dark:bg-slate-950 rounded-2xl w-fit border border-slate-200/60 dark:border-slate-800/60">
+          {[
+            { id: 'profile', icon: Building2, label: 'Buyer Profile' },
+            { id: 'users', icon: Users, label: 'Organization Users', count: orgUsers.length }
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveTab(tab.id)}
+              className={`flex items-center gap-2 px-6 py-3 rounded-xl font-bold transition-all cursor-pointer ${activeTab === tab.id
+                ? 'bg-indigo-700 dark:bg-indigo-600 text-white shadow-lg shadow-indigo-500/10'
+                : 'text-slate-700 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-slate-900/60'
+                }`}
+            >
+              <tab.icon size={18} />
+              {tab.label}
+              {tab.count !== undefined && (
+                <span
+                  className={`ml-2 px-2 py-0.5 rounded-full text-xs font-semibold transition-colors ${activeTab === tab.id
+                    ? 'bg-white/20 text-white'
+                    : 'bg-slate-200 dark:bg-slate-900 text-slate-700 dark:text-slate-300'
+                    }`}
+                >
+                  {tab.count}
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
+
+        {activeTab === 'profile' ? (
         <form onSubmit={handleSubmit} className="space-y-6">
           <div className="glass p-8 rounded-3xl shadow-2xl space-y-8">
             {/* Organization Identity */}
@@ -488,6 +527,16 @@ export default function BuyerProfileForm({ orgId, onComplete }) {
             </Link>
           </div>
         </form>
+        ) : (
+          <OrganizationUsersSection
+            orgId={orgId}
+            userId={userId}
+            organizationName={formData.organization_name}
+            role="buyer"
+            orgUsers={orgUsers}
+            onOrgUsersChange={setOrgUsers}
+          />
+        )}
       </div>
     </div>
   );
