@@ -246,39 +246,39 @@ const InfoRow = ({ label, value }) => (
 
 const OwnershipFlag = ({ show, label }) =>
   show ? (
-      <span className="text-[11px] px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-foreground border border-slate-200 dark:border-slate-700 font-medium">
-        {label}
-      </span>
-      ) : null;
+    <span className="text-[11px] px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-foreground border border-slate-200 dark:border-slate-700 font-medium">
+      {label}
+    </span>
+  ) : null;
 
-      const PDFPage = ({pdf, pageNum, scale = 1.3}) => {
+const PDFPage = ({ pdf, pageNum, scale = 1.3 }) => {
   const canvasRef = useRef(null);
 
   useEffect(() => {
-        let renderTask = null;
+    let renderTask = null;
     const renderPage = async () => {
       if (!pdf || !canvasRef.current) return;
       try {
         const page = await pdf.getPage(pageNum);
-      const viewport = page.getViewport({scale});
-      const canvas = canvasRef.current;
-      const context = canvas.getContext('2d');
-      canvas.height = viewport.height;
-      canvas.width = viewport.width;
+        const viewport = page.getViewport({ scale });
+        const canvas = canvasRef.current;
+        const context = canvas.getContext('2d');
+        canvas.height = viewport.height;
+        canvas.width = viewport.width;
 
-      const renderContext = {
-        canvasContext: context,
-      viewport: viewport,
+        const renderContext = {
+          canvasContext: context,
+          viewport: viewport,
         };
-      renderTask = page.render(renderContext);
-      await renderTask.promise;
+        renderTask = page.render(renderContext);
+        await renderTask.promise;
       } catch (err) {
         if (err.name !== 'RenderingCancelledException') {
-        console.error('Render page error:', err);
+          console.error('Render page error:', err);
         }
       }
     };
-      renderPage();
+    renderPage();
     return () => {
       if (renderTask) {
         renderTask.cancel();
@@ -286,79 +286,79 @@ const OwnershipFlag = ({ show, label }) =>
     };
   }, [pdf, pageNum, scale]);
 
-      return (
-      <div className="flex justify-center w-full">
-        <canvas ref={canvasRef} className="shadow-lg max-w-full bg-white rounded-xl border border-slate-200" />
-      </div>
-      );
+  return (
+    <div className="flex justify-center w-full">
+      <canvas ref={canvasRef} className="shadow-lg max-w-full bg-white rounded-xl border border-slate-200" />
+    </div>
+  );
 };
 
-      const InlinePDFViewer = ({url}) => {
+const InlinePDFViewer = ({ url }) => {
   const [pdf, setPdf] = useState(null);
-      const [numPages, setNumPages] = useState(0);
-      const [loading, setLoading] = useState(true);
-      const [error, setError] = useState(null);
+  const [numPages, setNumPages] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
   useEffect(() => {
     if (!url) return;
-      let active = true;
+    let active = true;
 
     const loadPDF = async () => {
-        await Promise.resolve();
+      await Promise.resolve();
       if (!active) return;
       setLoading(true);
       setError(null);
       try {
-        const loadingTask = pdfjsLib.getDocument({url, verbosity: 0 });
-      const loadedPdf = await loadingTask.promise;
-      if (active) {
-        setPdf(loadedPdf);
-      setNumPages(loadedPdf.numPages);
-      setLoading(false);
+        const loadingTask = pdfjsLib.getDocument({ url, verbosity: 0 });
+        const loadedPdf = await loadingTask.promise;
+        if (active) {
+          setPdf(loadedPdf);
+          setNumPages(loadedPdf.numPages);
+          setLoading(false);
         }
       } catch (err) {
         console.error('Error loading PDF:', err);
-      if (active) {
-        setError('Failed to render PDF document. You can still download the file using the button above.');
-      setLoading(false);
+        if (active) {
+          setError('Failed to render PDF document. You can still download the file using the button above.');
+          setLoading(false);
         }
       }
     };
 
-      loadPDF();
+    loadPDF();
 
     return () => {
-        active = false;
+      active = false;
     };
   }, [url]);
 
-      if (loading) {
+  if (loading) {
     return (
       <div className="flex flex-col items-center justify-center h-[300px] text-muted-foreground gap-3">
         <Loader2 className="animate-spin text-accent" size={28} />
         <span className="text-sm font-medium">Loading document viewer...</span>
       </div>
-      );
+    );
   }
 
-      if (error || !pdf) {
+  if (error || !pdf) {
     return (
       <div className="flex flex-col items-center justify-center h-[200px] text-muted-foreground p-6 text-center">
         <p className="text-sm text-red-500 mb-2">{error}</p>
       </div>
-      );
+    );
   }
 
-      return (
-      <div className="w-full overflow-y-auto bg-slate-50/50 flex flex-col gap-6 p-6" style={{ maxHeight: '820px' }}>
-        {Array.from({ length: numPages }, (_, i) => (
-          <PDFPage key={i + 1} pdf={pdf} pageNum={i + 1} />
-        ))}
-      </div>
-      );
+  return (
+    <div className="w-full overflow-y-auto bg-slate-50/50 flex flex-col gap-6 p-6" style={{ maxHeight: '820px' }}>
+      {Array.from({ length: numPages }, (_, i) => (
+        <PDFPage key={i + 1} pdf={pdf} pageNum={i + 1} />
+      ))}
+    </div>
+  );
 };
 
-      /* ─── Main Component ──────────────────────────────────────────────────── */
+/* ─── Main Component ──────────────────────────────────────────────────── */
 
 export default function BuyerListingDetail({ previewListing = null, isPreview = false, orgId: propOrgId = null }) {
   const { id: _criteriaId, listingId: routeListingId } = useParams();
@@ -419,7 +419,7 @@ export default function BuyerListingDetail({ previewListing = null, isPreview = 
               match_tier: Number(cached.ai_score) >= 75 ? 'Strong' : Number(cached.ai_score) >= 45 ? 'Moderate' : 'Weak'
             });
           }
-        }).catch(() => {});
+        }).catch(() => { });
       });
     }
   }, [matchData, _criteriaId, listingId, isPreview]);
@@ -675,9 +675,9 @@ export default function BuyerListingDetail({ previewListing = null, isPreview = 
   /* File handlers */
   const handleDownloadTeaser = async () => {
     if (!listing?.teaser_url) return;
-      setDownloadingTeaser(true);
-      setFileError(null);
-      try {
+    setDownloadingTeaser(true);
+    setFileError(null);
+    try {
       // Re-use the already-loaded signed URL if available, otherwise fetch a fresh one
       const url = teaserSignedUrl || await sellerListingService.getSignedUrl(listing.teaser_url, 120);
       const res = await fetch(url);
@@ -692,21 +692,21 @@ export default function BuyerListingDetail({ previewListing = null, isPreview = 
       document.body.removeChild(a);
       URL.revokeObjectURL(blobUrl);
     } catch {
-        setFileError('Could not download teaser.');
+      setFileError('Could not download teaser.');
     } finally {
-        setDownloadingTeaser(false);
+      setDownloadingTeaser(false);
     }
   };
 
-      /* Derived data */
-      const tier = TIER_CONFIG[matchData?.match_tier] || TIER_CONFIG.Weak;
-      const TierIcon = tier.icon;
+  /* Derived data */
+  const tier = TIER_CONFIG[matchData?.match_tier] || TIER_CONFIG.Weak;
+  const TierIcon = tier.icon;
 
-      const financialHistory = listing?.financial_history || { };
+  const financialHistory = listing?.financial_history || {};
   const hasPeriodData = (p) => {
     const data = financialHistory[p];
-      if (!data) return false;
-      const keys = ['revenue', 'gross_profit', 'ebitda', 'ebit', 'net_income', 'capex'];
+    if (!data) return false;
+    const keys = ['revenue', 'gross_profit', 'ebitda', 'ebit', 'net_income', 'capex'];
     return keys.some(k => data[k] != null && data[k] !== '');
   };
   const availablePeriods = PERIOD_ORDER.filter(p => hasPeriodData(p));
@@ -799,500 +799,60 @@ export default function BuyerListingDetail({ previewListing = null, isPreview = 
           </Link>
         )}
 
-          {/* ── Hero Header ── */}
-          <div className={`glass rounded-3xl p-7 mb-6 border ${tier.borderClass}`}>
-            <div className="flex flex-col md:flex-row md:items-start gap-6">
+        {/* ── Hero Header ── */}
+        <div className={`glass rounded-3xl p-7 mb-6 border ${tier.borderClass}`}>
+          <div className="flex flex-col md:flex-row md:items-start gap-6">
 
-              {/* Score circle */}
-              {matchData && (
-                <div className={`w-20 h-20 rounded-2xl ${tier.bgClass} flex flex-col items-center justify-center shrink-0`}>
-                  <span className={`text-2xl font-black ${tier.textClass}`}>
-                    {Math.round(matchData.total_score || 0)}
-                  </span>
-                  <span className={`text-[9px] font-bold uppercase tracking-widest ${tier.textClass} opacity-70`}>score</span>
-                </div>
-              )}
-
-              {/* Title block */}
-              <div className="flex-1 min-w-0">
-                <div className="flex flex-wrap items-center gap-3 mb-2">
-                  <h1 className="text-2xl md:text-3xl font-black text-foreground tracking-tight">
-                    {listing.seller_anon_name || 'Untitled Listing'}
-                  </h1>
-                  {matchData && (
-                    <span className={`inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider px-3 py-1 rounded-full text-white ${tier.badgeBg}`}>
-                      <TierIcon size={12} />
-                      {tier.label}
-                    </span>
-                  )}
-                </div>
-
-                {matchData?.matchedCriteriaList && matchData.matchedCriteriaList.length > 0 && (() => {
-                  const strongs = matchData.matchedCriteriaList
-                    .filter(item => item.matchTier === 'Strong')
-                    .sort((a, b) => b.totalScore - a.totalScore);
-                  const mediums = matchData.matchedCriteriaList
-                    .filter(item => item.matchTier === 'Moderate')
-                    .sort((a, b) => b.totalScore - a.totalScore);
-
-                  return (
-                    <div className="space-y-1.5 mb-4 select-none">
-                      {strongs.length > 0 && (
-                        <div className="flex flex-wrap gap-1.5 items-center">
-                          <span className="text-[9px] text-emerald-600 dark:text-emerald-400 font-black tracking-wider uppercase mr-1">Strong Fits:</span>
-                          {strongs.map((item, i) => (
-                            <span key={i} className="text-[9px] font-black px-2 py-0.5 bg-[#e6f4ea] dark:bg-emerald-950/60 border border-[#0f9d58]/10 dark:border-emerald-800/40 text-[#0f9d58] dark:text-emerald-400 rounded shadow-xs">
-                              {Math.round(item.totalScore)} {item.criteriaName}
-                            </span>
-                          ))}
-                        </div>
-                      )}
-                      {mediums.length > 0 && (
-                        <div className="flex flex-wrap gap-1.5 items-center">
-                          <span className="text-[9px] text-amber-600 dark:text-amber-400 font-black tracking-wider uppercase mr-1">Medium Fits:</span>
-                          {mediums.map((item, i) => (
-                            <span key={i} className="text-[9px] font-black px-2 py-0.5 bg-[#fffbeb] dark:bg-amber-950/60 border border-[#fef3c7] dark:border-amber-800/40 text-[#d97706] dark:text-amber-400 rounded shadow-xs">
-                              {Math.round(item.totalScore)} {item.criteriaName}
-                            </span>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })()}
-
-                {/* Quick stats row */}
-                <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-sm text-muted-foreground">
-                  {locations.length > 0 && (
-                    <span className="flex items-center gap-1.5">
-                      <MapPin size={14} className="text-accent" />
-                      {locations.slice(0, 3).join(', ')}{locations.length > 3 && ` +${locations.length - 3}`}
-                    </span>
-                  )}
-                  {listing.employees_count && (
-                    <span className="flex items-center gap-1.5">
-                      <Users size={14} className="text-blue-500" />
-                      {listing.employees_count.toLocaleString()} employees
-                    </span>
-                  )}
-                  {listing.year_founded && (
-                    <span className="flex items-center gap-1.5">
-                      <Calendar size={14} className="text-violet-500" />
-                      Est. {listing.year_founded}
-                    </span>
-                  )}
-                  {(() => {
-                    const rev = matchData?.search_revenue || listing?.search_revenue || financialHistory?.['LTM']?.revenue || financialHistory?.['FY0']?.revenue;
-                    if (!rev) return null;
-                    return (
-                      <span className="flex items-center gap-1.5">
-                        <DollarSign size={14} className="text-emerald-500" />
-                        Rev: {formatCurrency(rev)}
-                      </span>
-                    );
-                  })()}
-                </div>
-              </div>
-
-              {/* Action buttons */}
-              <div className="flex flex-wrap items-center gap-3 shrink-0">
-                <button
-                  type="button"
-                  onClick={handleToggleSave}
-                  title={isPreview ? "Disabled in preview mode" : isSaved ? "Remove from Watchlist" : "Save to Watchlist"}
-                  disabled={isPreview || savingWatchlist || !buyerOrg?.id}
-                  className={`flex items-center gap-2 px-4 py-2.5 rounded-xl border transition-all text-sm font-medium disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer ${
-                    isSaved
-                      ? 'border-blue-500/40 bg-blue-500/10 text-blue-600 dark:text-blue-400 hover:bg-blue-500/15'
-                      : 'border-border/60 text-muted-foreground hover:text-foreground hover:border-accent/40 hover:bg-accent/5'
-                  }`}
-                >
-                  <Bookmark size={15} className={isSaved ? 'fill-current' : ''} />
-                  {isSaved ? 'Saved' : 'Save'}
-                </button>
-
-                {isPreview ? (
-                  <button
-                    title="Disabled in preview mode"
-                    disabled
-                    className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-accent text-white font-semibold text-sm opacity-60 cursor-not-allowed"
-                  >
-                    <FileSignature size={15} />
-                    {listing?.nda_approval_required === false ? 'Sign NDA' : 'Request NDA'}
-                  </button>
-                ) : !ndaRequest || ndaRequest.status === 'declined' || ndaRequest.status === 'withdrawn' ? (
-                  <button
-                    type="button"
-                    onClick={handleRequestNdaClick}
-                    disabled={!canInitiateNda || ndaLoading}
-                    title={!canInitiateNda ? 'Seller has not configured an NDA for Instant NDA yet' : undefined}
-                    className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-accent text-white font-semibold text-sm hover:bg-accent/90 transition-all shadow-lg shadow-accent/20 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
-                  >
-                    {ndaLoading ? <Loader2 size={15} className="animate-spin" /> : <FileSignature size={15} />}
-                    {!canInitiateNda
-                      ? 'NDA Not Configured'
-                      : listing?.nda_approval_required === false
-                        ? 'Sign NDA'
-                        : 'Request NDA'}
-                  </button>
-                ) : ndaRequest.status === 'requested' ? (
-                  <div className="flex items-center gap-2">
-                    <span className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-amber-500/10 text-amber-500 border border-amber-500/20 text-sm font-semibold">
-                      <Clock size={15} /> NDA Requested (Pending Seller)
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setWithdrawReason('');
-                        setShowWithdrawModal(true);
-                      }}
-                      className="px-3 py-2.5 rounded-xl border border-border/60 text-xs font-semibold text-muted-foreground hover:text-red-500 cursor-pointer"
-                    >
-                      Withdraw
-                    </button>
-                  </div>
-                ) : ndaRequest.status === 'awaiting_buyer_signature' ? (
-                  <button
-                    type="button"
-                    onClick={() => setShowNdaModal(true)}
-                    className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 text-white font-semibold text-sm hover:bg-indigo-700 transition-all shadow-lg shadow-indigo-500/20 cursor-pointer"
-                  >
-                    <FileSignature size={15} />
-                    Review &amp; Sign NDA
-                  </button>
-                ) : ndaRequest.status === 'in_redline' ? (
-                  <button
-                    type="button"
-                    onClick={() => setShowNdaModal(true)}
-                    className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-purple-600 text-white font-semibold text-sm hover:bg-purple-700 transition-all cursor-pointer"
-                  >
-                    <FileSignature size={15} />
-                    In Redline — View / Upload
-                  </button>
-                ) : ndaRequest.status === 'awaiting_seller_countersign' ? (
-                  <button
-                    type="button"
-                    onClick={() => setShowNdaModal(true)}
-                    className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-500/10 text-indigo-500 border border-indigo-500/20 font-semibold text-sm cursor-pointer"
-                  >
-                    <Clock size={15} />
-                    Awaiting Seller Countersign
-                  </button>
-                ) : (
-                  <div className="flex flex-wrap items-center gap-3">
-                    <div className="inline-flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={handleViewExecutedNda}
-                        className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 font-semibold text-sm hover:bg-emerald-500/20 transition-all cursor-pointer"
-                      >
-                        <CheckCircle2 size={15} />
-                        NDA Executed · View
-                      </button>
-                      <button
-                        type="button"
-                        onClick={handleDownloadExecutedNda}
-                        disabled={downloadingNda}
-                        title="Download Executed NDA"
-                        className="flex items-center justify-center p-2.5 rounded-xl bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 hover:bg-emerald-500/20 transition-all cursor-pointer disabled:opacity-50"
-                      >
-                        {downloadingNda ? <Loader2 size={15} className="animate-spin" /> : <Download size={15} />}
-                      </button>
-                    </div>
-                    {ndaRequest.cim_access_granted && listing?.cim_url ? (
-                      <div className="inline-flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={handleViewCim}
-                          disabled={viewingCim}
-                          className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-accent text-white font-semibold text-sm hover:bg-accent/90 transition-all shadow-lg shadow-accent/20 cursor-pointer disabled:opacity-50"
-                        >
-                          {viewingCim ? <Loader2 size={15} className="animate-spin" /> : <Unlock size={15} />}
-                          View CIM
-                        </button>
-                        <button
-                          type="button"
-                          onClick={handleDownloadCim}
-                          disabled={downloadingCim}
-                          title="Download CIM"
-                          className="flex items-center justify-center p-2.5 rounded-xl bg-accent text-white hover:bg-accent/90 transition-all shadow-lg shadow-accent/20 cursor-pointer disabled:opacity-50"
-                        >
-                          {downloadingCim ? <Loader2 size={15} className="animate-spin" /> : <Download size={15} />}
-                        </button>
-                      </div>
-                    ) : (
-                      <span className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-amber-500/10 text-amber-500 border border-amber-500/20 text-xs font-semibold">
-                        <Lock size={13} /> CIM Pending Seller Release
-                      </span>
-                    )}
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {ndaError && (
-              <div className="mt-4 flex items-start gap-2 p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-500 text-sm">
-                <AlertCircle size={16} className="shrink-0 mt-0.5" />
-                <span>{ndaError}</span>
+            {/* Score circle */}
+            {matchData && (
+              <div className={`w-20 h-20 rounded-2xl ${tier.bgClass} flex flex-col items-center justify-center shrink-0`}>
+                <span className={`text-2xl font-black ${tier.textClass}`}>
+                  {Math.round(matchData.total_score || 0)}
+                </span>
+                <span className={`text-[9px] font-bold uppercase tracking-widest ${tier.textClass} opacity-70`}>score</span>
               </div>
             )}
-          </div>
 
-          {/* ── Main Layout ── */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-
-            {/* ════ LEFT COLUMN ════ */}
-            <div className="lg:col-span-8 flex flex-col gap-6">
-
-              {/* Business Summary */}
-              {listing.summary && (
-                <div className="glass rounded-2xl p-6">
-                  <h2 className="text-sm font-bold uppercase tracking-wider text-muted-foreground mb-4 flex items-center gap-2">
-                    <FileText size={14} className="text-accent" />
-                    Business Summary
-                  </h2>
-                  <p className="text-sm leading-relaxed text-foreground/90 whitespace-pre-line">
-                    {listing.summary}
-                  </p>
-                </div>
-              )}
-
-              {/* ── Teaser Inline Viewer ── */}
-              <div className="glass rounded-2xl overflow-hidden">
-                {/* Header bar */}
-                <div className="flex items-center justify-between px-6 py-4 border-b border-border/40">
-                  <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 bg-amber-500/10 rounded-lg flex items-center justify-center shrink-0">
-                      <FileText size={15} className="text-amber-500" />
-                    </div>
-                    <div>
-                      <h2 className="text-sm font-bold text-foreground">
-                        {displayTeaserName}
-                      </h2>
-                      <p className="text-[11px] text-muted-foreground">Teaser · Available to all buyers</p>
-                    </div>
-                  </div>
-                  {listing.teaser_url && (
-                    <div className="flex items-center gap-2">
-                      {teaserSignedUrl && (
-                        <a
-                          href={teaserSignedUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 hover:text-slate-900 text-xs font-semibold transition-all shrink-0 border border-slate-200"
-                        >
-                          <ExternalLink size={13} />
-                          Open in New Tab
-                        </a>
-                      )}
-                      <button
-                        onClick={handleDownloadTeaser}
-                        disabled={downloadingTeaser}
-                        className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-amber-500 text-white hover:bg-amber-600 text-xs font-medium transition-all disabled:opacity-50 shrink-0"
-                      >
-                        {downloadingTeaser
-                          ? <Loader2 size={13} className="animate-spin" />
-                          : <Download size={13} />}
-                        Download
-                      </button>
-                    </div>
-                  )}
-                </div>
-
-                {/* PDF viewer */}
-                {teaserSignedUrl ? (
-                  <InlinePDFViewer url={teaserSignedUrl} />
-                ) : listing.teaser_url ? (
-                  /* URL exists but signed URL is still loading / failed */
-                  <div className="flex flex-col items-center justify-center h-48 text-muted-foreground gap-3">
-                    <Loader2 className="animate-spin" size={28} />
-                    <span className="text-sm">Loading teaser...</span>
-                  </div>
-                ) : (
-                  /* No teaser at all */
-                  <div className="flex flex-col items-center justify-center h-48 text-muted-foreground gap-3">
-                    <FileText size={28} className="text-muted-foreground/30" />
-                    <span className="text-sm">No teaser has been uploaded for this listing</span>
-                  </div>
-                )}
-
-                {/* Error */}
-                {fileError && (
-                  <div className="flex items-center gap-2 text-red-500 text-xs p-3 mx-6 mb-4 rounded-xl bg-red-500/10 border border-red-500/20">
-                    <AlertCircle size={14} /> {fileError}
-                  </div>
+            {/* Title block */}
+            <div className="flex-1 min-w-0">
+              <div className="flex flex-wrap items-center gap-3 mb-2">
+                <h1 className="text-2xl md:text-3xl font-black text-foreground tracking-tight">
+                  {listing.seller_anon_name || 'Untitled Listing'}
+                </h1>
+                {matchData && (
+                  <span className={`inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider px-3 py-1 rounded-full text-white ${tier.badgeBg}`}>
+                    <TierIcon size={12} />
+                    {tier.label}
+                  </span>
                 )}
               </div>
 
-              {/* Financial History Table */}
-              {availablePeriods.length > 0 && (
-                <div className="glass rounded-2xl p-6 overflow-x-auto">
-                  <h2 className="text-sm font-bold uppercase tracking-wider text-muted-foreground mb-5 flex items-center gap-2">
-                    <TrendingUp size={14} className="text-emerald-500" />
-                    Financial History
-                  </h2>
-                  <table className="w-full text-sm">
-                    <thead>
-                      <tr className="border-b border-border/50">
-                        <th className="text-left text-xs font-bold text-muted-foreground pb-3 pr-6 w-40">Metric</th>
-                        {availablePeriods.map(p => (
-                          <th key={p} className="text-right text-xs font-bold text-muted-foreground pb-3 px-4">
-                            {getPeriodLabel(p, financialHistory[p])}
-                          </th>
-                        ))}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {FINANCIAL_ROWS.map((row, idx) => {
-                        const hasData = row.compute
-                          ? availablePeriods.some(p => row.compute(p, financialHistory) != null)
-                          : availablePeriods.some(p => financialHistory[p]?.[row.key] != null && financialHistory[p]?.[row.key] !== '');
-                        if (!hasData) return null;
-
-                        const isPercentage = row.type === 'percentage';
-                        const labelClass = isPercentage
-                          ? "py-2 pr-6 pl-4 text-muted-foreground/75 font-normal text-[11px] italic"
-                          : "py-3 pr-6 text-muted-foreground font-semibold text-xs";
-                        const valClass = isPercentage
-                          ? "py-2 px-4 text-right font-medium text-slate-600 text-xs italic"
-                          : "py-3 px-4 text-right font-bold text-foreground text-xs";
-                        const rowBgClass = isPercentage
-                          ? "bg-slate-50/20"
-                          : idx % 2 === 0 ? "" : "bg-slate-50/40";
-                        const trClass = `border-b border-border/20 last:border-0 transition-colors hover:bg-slate-50/60 ${rowBgClass}`;
-
-                        return (
-                          <tr key={row.key} className={trClass}>
-                            <td className={labelClass}>{row.label}</td>
-                            {availablePeriods.map(p => {
-                              let cellContent = <span className="text-muted-foreground/30">—</span>;
-                              if (row.compute) {
-                                const calcVal = row.compute(p, financialHistory);
-                                if (calcVal != null) {
-                                  cellContent = formatPercent(calcVal);
-                                }
-                              } else {
-                                const rawVal = financialHistory[p]?.[row.key];
-                                if (rawVal != null && rawVal !== '') {
-                                  cellContent = isPercentage
-                                    ? formatPercent(rawVal)
-                                    : formatCurrency(rawVal);
-                                }
-                              }
-                              return (
-                                <td key={p} className={valClass}>
-                                  {cellContent}
-                                </td>
-                              );
-                            })}
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-
-            </div>
-
-            {/* ════ RIGHT SIDEBAR ════ */}
-            <div className="lg:col-span-4 flex flex-col gap-5">
-
-              {/* Match Score Breakdown */}
-              {matchData && (() => {
-                const activeCriteriaMatch = (matchData.matchedCriteriaList || []).find(
-                  item => item.criteriaId === activeLogicCriteriaId
-                ) || {
-                  totalScore: matchData.total_score,
-                  financialScore: matchData.financial_score || 0,
-                  geographyScore: matchData.geography_score || 0,
-                  industryScore: matchData.industry_score,
-                  semanticScore: matchData.semantic_score || 0,
-                  aiScore: matchData.ai_score || null,
-                  aiReasoning: matchData.ai_reasoning || null,
-                  stage1Score: matchData.stage1_score || 0,
-                  bonusScore: matchData.bonus_score || 0,
-                  bonusReasons: matchData.bonus_reasons || [],
-                  matchTier: matchData.match_tier
-                };
-
-                const currentTier = TIER_CONFIG[activeCriteriaMatch.matchTier] || TIER_CONFIG[matchData.match_tier] || TIER_CONFIG.Weak;
+              {matchData?.matchedCriteriaList && matchData.matchedCriteriaList.length > 0 && (() => {
+                const strongs = matchData.matchedCriteriaList
+                  .filter(item => item.matchTier === 'Strong')
+                  .sort((a, b) => b.totalScore - a.totalScore);
+                const mediums = matchData.matchedCriteriaList
+                  .filter(item => item.matchTier === 'Moderate')
+                  .sort((a, b) => b.totalScore - a.totalScore);
 
                 return (
-                  <div className="glass rounded-2xl p-5">
-                    <div className="flex items-center justify-between mb-4">
-                      <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
-                        <BarChart3 size={13} className="text-accent" />
-                        Match Score Breakdown
-                      </h3>
-                      <span className="text-[9px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded border border-slate-200 dark:border-slate-700">
-                        {activeCriteriaMatch.matchTier || matchData.match_tier} Fit
-                      </span>
-                    </div>
-
-                    {/* Dropdown selector for matched criteria */}
-                    {matchData.matchedCriteriaList && matchData.matchedCriteriaList.length > 1 && (
-                      <div className="mb-4 space-y-1.5 p-3 bg-slate-50 dark:bg-slate-900/60 border border-slate-200/60 dark:border-slate-800/80 rounded-2xl">
-                        <label className="text-[9px] font-extrabold text-slate-400 uppercase tracking-wider block leading-none mb-1">
-                          Inspect Criteria Fit Details
-                        </label>
-                        <select
-                          value={activeLogicCriteriaId}
-                          onChange={(e) => setActiveLogicCriteriaId(e.target.value)}
-                          className="w-full text-xs font-semibold bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-1.5 text-slate-700 dark:text-slate-200 outline-none focus:border-blue-500 cursor-pointer shadow-xs"
-                        >
-                          {[...matchData.matchedCriteriaList]
-                            .sort((a, b) => b.totalScore - a.totalScore)
-                            .map((item) => (
-                              <option key={item.criteriaId} value={item.criteriaId}>
-                                {item.criteriaName} ({Math.round(item.totalScore)} pts - {item.matchTier})
-                              </option>
-                            ))}
-                        </select>
-                      </div>
-                    )}
-
-                    {/* AI Match Reasoning Card */}
-                    {activeCriteriaMatch.aiReasoning && (
-                      <div className="p-4 mb-4 bg-gradient-to-br from-violet-50/80 to-blue-50/60 dark:from-violet-950/40 dark:to-blue-950/30 rounded-xl border border-violet-200/50 dark:border-violet-800/50">
-                        <div className="flex items-center gap-2 mb-2">
-                          <Sparkles size={13} className="text-violet-500 dark:text-violet-400" />
-                          <span className="text-[10px] font-extrabold text-violet-700 dark:text-violet-300 uppercase tracking-wider">AI Match Analysis</span>
-                        </div>
-                        <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
-                          {activeCriteriaMatch.aiReasoning}
-                        </p>
-                      </div>
-                    )}
-
-                    <div className="space-y-4 p-4 bg-slate-50/70 dark:bg-slate-900/60 border border-slate-200/50 dark:border-slate-800/80 rounded-xl">
-                      {activeCriteriaMatch.aiScore != null && (
-                        <ScoreBar label="AI Qualitative Fit" score={activeCriteriaMatch.aiScore} icon={Sparkles} color="violet" />
-                      )}
-                      {activeCriteriaMatch.industryScore != null && (
-                        <ScoreBar label="Industry Score" score={activeCriteriaMatch.industryScore} icon={Building2} color="orange" />
-                      )}
-                      <ScoreBar label="Financial Fit" score={activeCriteriaMatch.financialScore} icon={DollarSign} color="emerald" />
-                      <ScoreBar label="Geography" score={activeCriteriaMatch.geographyScore} icon={Globe} color="blue" />
-                      {activeCriteriaMatch.bonusScore > 0 && (
-                        <ScoreBar label="Bonus" score={activeCriteriaMatch.bonusScore} icon={Shield} color="amber" />
-                      )}
-                      <div className="pt-2.5 border-t border-slate-200/70 dark:border-slate-800">
-                        <div className="flex items-center justify-between">
-                          <span className="text-xs font-bold text-foreground">Total Score</span>
-                          <span className={`text-base font-black ${currentTier.textClass}`}>
-                            {Math.round(activeCriteriaMatch.totalScore || 0)}
+                  <div className="space-y-1.5 mb-4 select-none">
+                    {strongs.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5 items-center">
+                        <span className="text-[9px] text-emerald-600 dark:text-emerald-400 font-black tracking-wider uppercase mr-1">Strong Fits:</span>
+                        {strongs.map((item, i) => (
+                          <span key={i} className="text-[9px] font-black px-2 py-0.5 bg-[#e6f4ea] dark:bg-emerald-950/60 border border-[#0f9d58]/10 dark:border-emerald-800/40 text-[#0f9d58] dark:text-emerald-400 rounded shadow-xs">
+                            {Math.round(item.totalScore)} {item.criteriaName}
                           </span>
-                        </div>
+                        ))}
                       </div>
-                    </div>
-
-                    {/* Bonus reasons */}
-                    {activeCriteriaMatch.bonusReasons?.length > 0 && (
-                      <div className="flex flex-wrap gap-1.5 mt-3">
-                        {activeCriteriaMatch.bonusReasons.map((r, i) => (
-                          <span key={i} className="text-[9px] px-2 py-0.5 rounded bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-transparent dark:border-amber-800/40 font-bold uppercase tracking-wider">
-                            {r}
+                    )}
+                    {mediums.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5 items-center">
+                        <span className="text-[9px] text-amber-600 dark:text-amber-400 font-black tracking-wider uppercase mr-1">Medium Fits:</span>
+                        {mediums.map((item, i) => (
+                          <span key={i} className="text-[9px] font-black px-2 py-0.5 bg-[#fffbeb] dark:bg-amber-950/60 border border-[#fef3c7] dark:border-amber-800/40 text-[#d97706] dark:text-amber-400 rounded shadow-xs">
+                            {Math.round(item.totalScore)} {item.criteriaName}
                           </span>
                         ))}
                       </div>
@@ -1301,347 +861,786 @@ export default function BuyerListingDetail({ previewListing = null, isPreview = 
                 );
               })()}
 
-              {/* Relevant NAICS Codes */}
-              <div className="glass rounded-2xl p-5">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-4 flex items-center gap-2">
-                  <Tag size={13} className="text-[#ff9500]" />
-                  Relevant NAICS Codes
-                </h3>
-                {listing.naics_codes && listing.naics_codes.length > 0 ? (
-                  <div className="space-y-2">
-                    {listing.naics_codes.map((code) => {
-                      const displayCode = resolveTo2022NaicsCode(code) || code;
-                      const name = getNaicsName(code, naicsMap);
-                      return (
-                        <div key={code} className="p-3 bg-slate-50/50 dark:bg-slate-900/60 border border-slate-200/60 dark:border-slate-800/80 rounded-xl flex items-start gap-2.5 hover:bg-slate-100/50 dark:hover:bg-slate-800/60 transition-colors">
-                          <span className="text-[10px] font-black px-2 py-0.5 bg-[#ff9500]/10 border border-[#ff9500]/30 text-[#e08400] dark:text-[#ff9d1a] rounded shrink-0 mt-0.5">
-                            {displayCode}
-                          </span>
-                          {name && (
-                            <span className="text-xs font-semibold text-slate-700 dark:text-slate-200 leading-snug">
-                              {name}
-                            </span>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                ) : (
-                  <span className="text-xs text-muted-foreground italic">No NAICS codes specified</span>
+              {/* Quick stats row */}
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-sm text-muted-foreground">
+                {locations.length > 0 && (
+                  <span className="flex items-center gap-1.5">
+                    <MapPin size={14} className="text-accent" />
+                    {locations.slice(0, 3).join(', ')}{locations.length > 3 && ` +${locations.length - 3}`}
+                  </span>
                 )}
+                {listing.employees_count && (
+                  <span className="flex items-center gap-1.5">
+                    <Users size={14} className="text-blue-500" />
+                    {listing.employees_count.toLocaleString()} employees
+                  </span>
+                )}
+                {listing.year_founded && (
+                  <span className="flex items-center gap-1.5">
+                    <Calendar size={14} className="text-violet-500" />
+                    Est. {listing.year_founded}
+                  </span>
+                )}
+                {(() => {
+                  const rev = matchData?.search_revenue || listing?.search_revenue || financialHistory?.['LTM']?.revenue || financialHistory?.['FY0']?.revenue;
+                  if (!rev) return null;
+                  return (
+                    <span className="flex items-center gap-1.5">
+                      <DollarSign size={14} className="text-emerald-500" />
+                      Rev: {formatCurrency(rev)}
+                    </span>
+                  );
+                })()}
               </div>
-
-              {/* Company Info */}
-              <div className="glass rounded-2xl p-5">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-4 flex items-center gap-2">
-                  <Building2 size={13} className="text-blue-500" />
-                  Company Info
-                </h3>
-                <div className="space-y-1">
-                  {listing.year_founded && <InfoRow label="Year Founded" value={listing.year_founded} />}
-                  {listing.employees_count && <InfoRow label="Employees" value={listing.employees_count.toLocaleString()} />}
-                  {listing.legal_entity && <InfoRow label="Legal Entity" value={listing.legal_entity} />}
-                  {listing.ownership_structure && <InfoRow label="Ownership" value={listing.ownership_structure} />}
-                  {locations.length > 0 && (
-                    <InfoRow label="Location(s)" value={locations.join(', ')} />
-                  )}
-                </div>
-              </div>
-
-              {/* Deal Info */}
-              <div className="glass rounded-2xl p-5">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-4 flex items-center gap-2">
-                  <CheckCircle2 size={13} className="text-accent" />
-                  Deal Info
-                </h3>
-                <div className="space-y-4">
-                  {/* Transaction types */}
-                  {(listing.pref_transaction_type?.length > 0 || matchData?.pref_transaction_type?.length > 0) && (
-                    <div>
-                      <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-2">Transaction Type</p>
-                      <div className="flex flex-wrap gap-1.5">
-                        {(listing.pref_transaction_type || matchData?.pref_transaction_type || []).map((tt, i) => (
-                            <span key={i} className="text-[11px] px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-foreground border border-slate-200 dark:border-slate-700 font-medium">
-                              {tt}
-                            </span>
-                      ))}
-                          </div>
-                  </div>
-                )}
-
-                      {/* Reason for sale */}
-                      {(listing.categorized_keywords?.reason_for_sale?.length > 0 || matchData?.categorized_keywords?.reason_for_sale?.length > 0) && (
-                        <div>
-                          <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-2">Reason for Sale</p>
-                          <div className="flex flex-wrap gap-1.5">
-                            {(listing.categorized_keywords?.reason_for_sale || matchData?.categorized_keywords?.reason_for_sale || []).map((r, i) => (
-                                <span key={i} className="text-[11px] px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-foreground border border-slate-200 dark:border-slate-700 font-medium">
-                                  {r}
-                                </span>
-                      ))}
-                              </div>
-                  </div>
-                )}
-
-                          {/* Owner / management transition period */}
-                          {matchData?.owner_transition && (
-                            <InfoRow label="Owner / Management Transition Period" value={matchData.owner_transition} />
-                          )}
-
-                          {/* Ownership flags */}
-                          {(listing.is_founder_owned || listing.is_family_owned || listing.is_female_owned || listing.is_minority_owned || listing.is_operator_owned) && (
-                            <div>
-                              <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-2">Ownership Characteristics</p>
-                              <div className="flex flex-wrap gap-1.5">
-                                <OwnershipFlag show={listing.is_founder_owned} label="Founder-Owned" />
-                                <OwnershipFlag show={listing.is_family_owned} label="Family-Owned" />
-                                <OwnershipFlag show={listing.is_female_owned} label="Female-Owned" />
-                                <OwnershipFlag show={listing.is_minority_owned} label="Minority-Owned" />
-                                <OwnershipFlag show={listing.is_operator_owned} label="Operator-Owned" />
-                              </div>
-                            </div>
-                          )}
-                        </div>
             </div>
 
-          </div>
-              </div>
+            {/* Action buttons */}
+            <div className="flex flex-wrap items-center gap-3 shrink-0">
+              <button
+                type="button"
+                onClick={handleToggleSave}
+                title={isPreview ? "Disabled in preview mode" : isSaved ? "Remove from Watchlist" : "Save to Watchlist"}
+                disabled={isPreview || savingWatchlist || !buyerOrg?.id}
+                className={`flex items-center gap-2 px-4 py-2.5 rounded-xl border transition-all text-sm font-medium disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer ${isSaved
+                    ? 'border-blue-500/40 bg-blue-500/10 text-blue-600 dark:text-blue-400 hover:bg-blue-500/15'
+                    : 'border-border/60 text-muted-foreground hover:text-foreground hover:border-accent/40 hover:bg-accent/5'
+                  }`}
+              >
+                <Bookmark size={15} className={isSaved ? 'fill-current' : ''} />
+                {isSaved ? 'Saved' : 'Save'}
+              </button>
 
-              {/* Keywords */}
-              {(hasCategorizedKeywords || keywords.length > 0) && (
-                <div className="glass rounded-3xl p-7 mt-6">
-                  {hasCategorizedKeywords ? (
-                    <div className="space-y-6">
-                      <h3 className="text-sm font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
-                        <Tag size={14} className="text-accent" />
-                        Keywords by Category
-                      </h3>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-                        {KEYWORD_CATEGORIES.map(cat => {
-                          const tags = listing.categorized_keywords[cat.id] || [];
-                          if (tags.length === 0) return null;
-                          return (
-                            <div key={cat.id} className="bg-slate-50/50 p-5 rounded-2xl border border-slate-200/50 flex flex-col justify-start">
-                              <p className="text-[10px] uppercase tracking-wider font-extrabold text-muted-foreground mb-3">{cat.label}</p>
-                              <div className="flex flex-wrap gap-1.5">
-                                {tags.map((kw, i) => (
-                                  <span key={i} className="text-[11px] px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-foreground font-medium">
-                                    {kw}
-                                  </span>
-                                ))}
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
+              {isPreview ? (
+                <button
+                  title="Disabled in preview mode"
+                  disabled
+                  className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-accent text-white font-semibold text-sm opacity-60 cursor-not-allowed"
+                >
+                  <FileSignature size={15} />
+                  {listing?.nda_approval_required === false ? 'Sign NDA' : 'Request NDA'}
+                </button>
+              ) : !ndaRequest || ndaRequest.status === 'declined' || ndaRequest.status === 'withdrawn' ? (
+                <button
+                  type="button"
+                  onClick={handleRequestNdaClick}
+                  disabled={!canInitiateNda || ndaLoading}
+                  title={!canInitiateNda ? 'Seller has not configured an NDA for Instant NDA yet' : undefined}
+                  className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-accent text-white font-semibold text-sm hover:bg-accent/90 transition-all shadow-lg shadow-accent/20 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+                >
+                  {ndaLoading ? <Loader2 size={15} className="animate-spin" /> : <FileSignature size={15} />}
+                  {!canInitiateNda
+                    ? 'NDA Not Configured'
+                    : listing?.nda_approval_required === false
+                      ? 'Sign NDA'
+                      : 'Request NDA'}
+                </button>
+              ) : ndaRequest.status === 'requested' ? (
+                <div className="flex items-center gap-2">
+                  <span className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-amber-500/10 text-amber-500 border border-amber-500/20 text-sm font-semibold">
+                    <Clock size={15} /> NDA Requested (Pending Seller)
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setWithdrawReason('');
+                      setShowWithdrawModal(true);
+                    }}
+                    className="px-3 py-2.5 rounded-xl border border-border/60 text-xs font-semibold text-muted-foreground hover:text-red-500 cursor-pointer"
+                  >
+                    Withdraw
+                  </button>
+                </div>
+              ) : ndaRequest.status === 'awaiting_buyer_signature' ? (
+                <button
+                  type="button"
+                  onClick={() => setShowNdaModal(true)}
+                  className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 text-white font-semibold text-sm hover:bg-indigo-700 transition-all shadow-lg shadow-indigo-500/20 cursor-pointer"
+                >
+                  <FileSignature size={15} />
+                  Review &amp; Sign NDA
+                </button>
+              ) : ndaRequest.status === 'in_redline' ? (
+                <button
+                  type="button"
+                  onClick={() => setShowNdaModal(true)}
+                  className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-purple-600 text-white font-semibold text-sm hover:bg-purple-700 transition-all cursor-pointer"
+                >
+                  <FileSignature size={15} />
+                  In Redline — View / Upload
+                </button>
+              ) : ndaRequest.status === 'awaiting_seller_countersign' ? (
+                <button
+                  type="button"
+                  onClick={() => setShowNdaModal(true)}
+                  className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-500/10 text-indigo-500 border border-indigo-500/20 font-semibold text-sm cursor-pointer"
+                >
+                  <Clock size={15} />
+                  Awaiting Seller Countersign
+                </button>
+              ) : (
+                <div className="flex flex-wrap items-center gap-3">
+                  <div className="inline-flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={handleViewExecutedNda}
+                      className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 font-semibold text-sm hover:bg-emerald-500/20 transition-all cursor-pointer"
+                    >
+                      <CheckCircle2 size={15} />
+                      NDA Executed · View
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleDownloadExecutedNda}
+                      disabled={downloadingNda}
+                      title="Download Executed NDA"
+                      className="flex items-center justify-center p-2.5 rounded-xl bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 hover:bg-emerald-500/20 transition-all cursor-pointer disabled:opacity-50"
+                    >
+                      {downloadingNda ? <Loader2 size={15} className="animate-spin" /> : <Download size={15} />}
+                    </button>
+                  </div>
+                  {ndaRequest.cim_access_granted && listing?.cim_url ? (
+                    <div className="inline-flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={handleViewCim}
+                        disabled={viewingCim}
+                        className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-accent text-white font-semibold text-sm hover:bg-accent/90 transition-all shadow-lg shadow-accent/20 cursor-pointer disabled:opacity-50"
+                      >
+                        {viewingCim ? <Loader2 size={15} className="animate-spin" /> : <Unlock size={15} />}
+                        View CIM
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleDownloadCim}
+                        disabled={downloadingCim}
+                        title="Download CIM"
+                        className="flex items-center justify-center p-2.5 rounded-xl bg-accent text-white hover:bg-accent/90 transition-all shadow-lg shadow-accent/20 cursor-pointer disabled:opacity-50"
+                      >
+                        {downloadingCim ? <Loader2 size={15} className="animate-spin" /> : <Download size={15} />}
+                      </button>
                     </div>
                   ) : (
-                    <div>
-                      <h3 className="text-sm font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-2 mb-4">
-                        <Tag size={14} className="text-accent" />
-                        Keywords
-                      </h3>
-                      <div className="flex flex-wrap gap-1.5">
-                        {keywords.slice(0, 32).map((kw, i) => (
-                          <span key={i} className="text-[11px] px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-foreground font-medium">
-                            {kw}
-                          </span>
-                        ))}
-                        {keywords.length > 32 && (
-                          <span className="text-[10px] text-muted-foreground self-center">+{keywords.length - 32} more</span>
-                        )}
-                      </div>
-                    </div>
+                    <span className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-amber-500/10 text-amber-500 border border-amber-500/20 text-xs font-semibold">
+                      <Lock size={13} /> CIM Pending Seller Release
+                    </span>
                   )}
                 </div>
               )}
+            </div>
+          </div>
 
-              {/* Seller Advisor */}
-              <div className="glass rounded-3xl p-7 mt-6">
-                <h3 className="text-sm font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-2 mb-5">
-                  <Building2 size={14} className="text-accent" />
-                  Seller Advisor
-                </h3>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                  <div>
-                    <p className="text-[10px] uppercase tracking-wider font-extrabold text-muted-foreground mb-1.5">
-                      Organization
-                    </p>
-                    <p className="text-sm font-semibold text-foreground">
-                      {advisorDetails.organization?.organization_name || '--'}
-                    </p>
+          {ndaError && (
+            <div className="mt-4 flex items-start gap-2 p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-500 text-sm">
+              <AlertCircle size={16} className="shrink-0 mt-0.5" />
+              <span>{ndaError}</span>
+            </div>
+          )}
+        </div>
+
+        {/* ── Main Layout ── */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+          {/* ════ LEFT COLUMN ════ */}
+          <div className="lg:col-span-8 flex flex-col gap-6">
+
+            {/* Business Summary */}
+            {listing.summary && (
+              <div className="glass rounded-2xl p-6">
+                <h2 className="text-sm font-bold uppercase tracking-wider text-muted-foreground mb-4 flex items-center gap-2">
+                  <FileText size={14} className="text-accent" />
+                  Business Summary
+                </h2>
+                <p className="text-sm leading-relaxed text-foreground/90 whitespace-pre-line">
+                  {listing.summary}
+                </p>
+              </div>
+            )}
+
+            {/* ── Teaser Inline Viewer ── */}
+            <div className="glass rounded-2xl overflow-hidden">
+              {/* Header bar */}
+              <div className="flex items-center justify-between px-6 py-4 border-b border-border/40">
+                <div className="flex items-center gap-3">
+                  <div className="w-8 h-8 bg-amber-500/10 rounded-lg flex items-center justify-center shrink-0">
+                    <FileText size={15} className="text-amber-500" />
                   </div>
-
                   <div>
-                    <p className="text-[10px] uppercase tracking-wider font-extrabold text-muted-foreground mb-1.5">
-                      Website
-                    </p>
-                    {advisorDetails.organization?.website_url ? (
-                      <a
-                        href={
-                          advisorDetails.organization.website_url.startsWith('http')
-                            ? advisorDetails.organization.website_url
-                            : `https://${advisorDetails.organization.website_url}`
-                        }
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 text-sm font-semibold text-accent hover:underline break-all"
-                      >
-                        <Globe size={14} className="shrink-0" />
-                        <span>{advisorDetails.organization.website_url}</span>
-                        <ExternalLink size={12} className="shrink-0" />
-                      </a>
-                    ) : (
-                      <p className="text-sm text-muted-foreground">--</p>
-                    )}
-                  </div>
-
-                  <div>
-                    <p className="text-[10px] uppercase tracking-wider font-extrabold text-muted-foreground mb-1.5">
-                      Primary Contacts
-                    </p>
-                    {advisorDetails.primaryContacts.length > 0 ? (
-                      <div className="space-y-2.5">
-                        {advisorDetails.primaryContacts.map((contact) => {
-                          const displayName =
-                            contact.name ||
-                            [contact.first_name, contact.last_name].filter(Boolean).join(' ') ||
-                            contact.email ||
-                            'Unnamed Contact';
-                          return (
-                            <div
-                              key={contact.id}
-                              className="bg-slate-50/70 dark:bg-slate-900/50 border border-slate-200/60 dark:border-slate-800/80 rounded-xl p-3"
-                            >
-                              <div className="flex items-center gap-2 flex-wrap">
-                                <span className="text-sm font-semibold text-foreground">{displayName}</span>
-                                {contact.title && (
-                                  <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-accent/10 text-accent border border-accent/20">
-                                    {contact.title}
-                                  </span>
-                                )}
-                              </div>
-                              {contact.email && (
-                                <a
-                                  href={`mailto:${contact.email}`}
-                                  className="block text-xs text-muted-foreground hover:text-accent hover:underline break-all mt-0.5"
-                                >
-                                  {contact.email}
-                                </a>
-                              )}
-                            </div>
-                          );
-                        })}
-                      </div>
-                    ) : (
-                      <p className="text-sm text-muted-foreground italic">No primary contacts assigned</p>
-                    )}
+                    <h2 className="text-sm font-bold text-foreground">
+                      {displayTeaserName}
+                    </h2>
+                    <p className="text-[11px] text-muted-foreground">Teaser · Available to all buyers</p>
                   </div>
                 </div>
+                {listing.teaser_url && (
+                  <div className="flex items-center gap-2">
+                    {teaserSignedUrl && (
+                      <a
+                        href={teaserSignedUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 hover:text-slate-900 text-xs font-semibold transition-all shrink-0 border border-slate-200"
+                      >
+                        <ExternalLink size={13} />
+                        Open in New Tab
+                      </a>
+                    )}
+                    <button
+                      onClick={handleDownloadTeaser}
+                      disabled={downloadingTeaser}
+                      className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-amber-500 text-white hover:bg-amber-600 text-xs font-medium transition-all disabled:opacity-50 shrink-0"
+                    >
+                      {downloadingTeaser
+                        ? <Loader2 size={13} className="animate-spin" />
+                        : <Download size={13} />}
+                      Download
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {/* PDF viewer */}
+              {teaserSignedUrl ? (
+                <InlinePDFViewer url={teaserSignedUrl} />
+              ) : listing.teaser_url ? (
+                /* URL exists but signed URL is still loading / failed */
+                <div className="flex flex-col items-center justify-center h-48 text-muted-foreground gap-3">
+                  <Loader2 className="animate-spin" size={28} />
+                  <span className="text-sm">Loading teaser...</span>
+                </div>
+              ) : (
+                /* No teaser at all */
+                <div className="flex flex-col items-center justify-center h-48 text-muted-foreground gap-3">
+                  <FileText size={28} className="text-muted-foreground/30" />
+                  <span className="text-sm">No teaser has been uploaded for this listing</span>
+                </div>
+              )}
+
+              {/* Error */}
+              {fileError && (
+                <div className="flex items-center gap-2 text-red-500 text-xs p-3 mx-6 mb-4 rounded-xl bg-red-500/10 border border-red-500/20">
+                  <AlertCircle size={14} /> {fileError}
+                </div>
+              )}
+            </div>
+
+            {/* Financial History Table */}
+            {availablePeriods.length > 0 && (
+              <div className="glass rounded-2xl p-6 overflow-x-auto">
+                <h2 className="text-sm font-bold uppercase tracking-wider text-muted-foreground mb-5 flex items-center gap-2">
+                  <TrendingUp size={14} className="text-emerald-500" />
+                  Financial History
+                </h2>
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b border-border/50">
+                      <th className="text-left text-xs font-bold text-muted-foreground pb-3 pr-6 w-40">Metric</th>
+                      {availablePeriods.map(p => (
+                        <th key={p} className="text-right text-xs font-bold text-muted-foreground pb-3 px-4">
+                          {getPeriodLabel(p, financialHistory[p])}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {FINANCIAL_ROWS.map((row, idx) => {
+                      const hasData = row.compute
+                        ? availablePeriods.some(p => row.compute(p, financialHistory) != null)
+                        : availablePeriods.some(p => financialHistory[p]?.[row.key] != null && financialHistory[p]?.[row.key] !== '');
+                      if (!hasData) return null;
+
+                      const isPercentage = row.type === 'percentage';
+                      const labelClass = isPercentage
+                        ? "py-2 pr-6 pl-4 text-muted-foreground/75 font-normal text-[11px] italic"
+                        : "py-3 pr-6 text-muted-foreground font-semibold text-xs";
+                      const valClass = isPercentage
+                        ? "py-2 px-4 text-right font-medium text-slate-600 text-xs italic"
+                        : "py-3 px-4 text-right font-bold text-foreground text-xs";
+                      const rowBgClass = isPercentage
+                        ? "bg-slate-50/20"
+                        : idx % 2 === 0 ? "" : "bg-slate-50/40";
+                      const trClass = `border-b border-border/20 last:border-0 transition-colors hover:bg-slate-50/60 ${rowBgClass}`;
+
+                      return (
+                        <tr key={row.key} className={trClass}>
+                          <td className={labelClass}>{row.label}</td>
+                          {availablePeriods.map(p => {
+                            let cellContent = <span className="text-muted-foreground/30">—</span>;
+                            if (row.compute) {
+                              const calcVal = row.compute(p, financialHistory);
+                              if (calcVal != null) {
+                                cellContent = formatPercent(calcVal);
+                              }
+                            } else {
+                              const rawVal = financialHistory[p]?.[row.key];
+                              if (rawVal != null && rawVal !== '') {
+                                cellContent = isPercentage
+                                  ? formatPercent(rawVal)
+                                  : formatCurrency(rawVal);
+                              }
+                            }
+                            return (
+                              <td key={p} className={valClass}>
+                                {cellContent}
+                              </td>
+                            );
+                          })}
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+          </div>
+
+          {/* ════ RIGHT SIDEBAR ════ */}
+          <div className="lg:col-span-4 flex flex-col gap-5">
+
+            {/* Match Score Breakdown */}
+            {matchData && (() => {
+              const activeCriteriaMatch = (matchData.matchedCriteriaList || []).find(
+                item => item.criteriaId === activeLogicCriteriaId
+              ) || {
+                totalScore: matchData.total_score,
+                financialScore: matchData.financial_score || 0,
+                geographyScore: matchData.geography_score || 0,
+                industryScore: matchData.industry_score,
+                semanticScore: matchData.semantic_score || 0,
+                aiScore: matchData.ai_score || null,
+                aiReasoning: matchData.ai_reasoning || null,
+                stage1Score: matchData.stage1_score || 0,
+                bonusScore: matchData.bonus_score || 0,
+                bonusReasons: matchData.bonus_reasons || [],
+                matchTier: matchData.match_tier
+              };
+
+              const currentTier = TIER_CONFIG[activeCriteriaMatch.matchTier] || TIER_CONFIG[matchData.match_tier] || TIER_CONFIG.Weak;
+
+              return (
+                <div className="glass rounded-2xl p-5">
+                  <div className="flex items-center justify-between mb-4">
+                    <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
+                      <BarChart3 size={13} className="text-accent" />
+                      Match Score Breakdown
+                    </h3>
+                    <span className="text-[9px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded border border-slate-200 dark:border-slate-700">
+                      {activeCriteriaMatch.matchTier || matchData.match_tier} Fit
+                    </span>
+                  </div>
+
+                  {/* Dropdown selector for matched criteria */}
+                  {matchData.matchedCriteriaList && matchData.matchedCriteriaList.length > 1 && (
+                    <div className="mb-4 space-y-1.5 p-3 bg-slate-50 dark:bg-slate-900/60 border border-slate-200/60 dark:border-slate-800/80 rounded-2xl">
+                      <label className="text-[9px] font-extrabold text-slate-400 uppercase tracking-wider block leading-none mb-1">
+                        Inspect Criteria Fit Details
+                      </label>
+                      <select
+                        value={activeLogicCriteriaId}
+                        onChange={(e) => setActiveLogicCriteriaId(e.target.value)}
+                        className="w-full text-xs font-semibold bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-2.5 py-1.5 text-slate-700 dark:text-slate-200 outline-none focus:border-blue-500 cursor-pointer shadow-xs"
+                      >
+                        {[...matchData.matchedCriteriaList]
+                          .sort((a, b) => b.totalScore - a.totalScore)
+                          .map((item) => (
+                            <option key={item.criteriaId} value={item.criteriaId}>
+                              {item.criteriaName} ({Math.round(item.totalScore)} pts - {item.matchTier})
+                            </option>
+                          ))}
+                      </select>
+                    </div>
+                  )}
+
+                  {/* AI Match Reasoning Card */}
+                  {activeCriteriaMatch.aiReasoning && (
+                    <div className="p-4 mb-4 bg-gradient-to-br from-violet-50/80 to-blue-50/60 dark:from-violet-950/40 dark:to-blue-950/30 rounded-xl border border-violet-200/50 dark:border-violet-800/50">
+                      <div className="flex items-center gap-2 mb-2">
+                        <Sparkles size={13} className="text-violet-500 dark:text-violet-400" />
+                        <span className="text-[10px] font-extrabold text-violet-700 dark:text-violet-300 uppercase tracking-wider">AI Match Analysis</span>
+                      </div>
+                      <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
+                        {activeCriteriaMatch.aiReasoning}
+                      </p>
+                    </div>
+                  )}
+
+                  <div className="space-y-4 p-4 bg-slate-50/70 dark:bg-slate-900/60 border border-slate-200/50 dark:border-slate-800/80 rounded-xl">
+                    {activeCriteriaMatch.aiScore != null && (
+                      <ScoreBar label="AI Qualitative Fit" score={activeCriteriaMatch.aiScore} icon={Sparkles} color="violet" />
+                    )}
+                    {activeCriteriaMatch.industryScore != null && (
+                      <ScoreBar label="Industry Score" score={activeCriteriaMatch.industryScore} icon={Building2} color="orange" />
+                    )}
+                    <ScoreBar label="Financial Fit" score={activeCriteriaMatch.financialScore} icon={DollarSign} color="emerald" />
+                    <ScoreBar label="Geography" score={activeCriteriaMatch.geographyScore} icon={Globe} color="blue" />
+                    {activeCriteriaMatch.bonusScore > 0 && (
+                      <ScoreBar label="Bonus" score={activeCriteriaMatch.bonusScore} icon={Shield} color="amber" />
+                    )}
+                    <div className="pt-2.5 border-t border-slate-200/70 dark:border-slate-800">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-foreground">Total Score</span>
+                        <span className={`text-base font-black ${currentTier.textClass}`}>
+                          {Math.round(activeCriteriaMatch.totalScore || 0)}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Bonus reasons */}
+                  {activeCriteriaMatch.bonusReasons?.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5 mt-3">
+                      {activeCriteriaMatch.bonusReasons.map((r, i) => (
+                        <span key={i} className="text-[9px] px-2 py-0.5 rounded bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-transparent dark:border-amber-800/40 font-bold uppercase tracking-wider">
+                          {r}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
+
+            {/* Relevant NAICS Codes */}
+            <div className="glass rounded-2xl p-5">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-4 flex items-center gap-2">
+                <Tag size={13} className="text-[#ff9500]" />
+                Relevant NAICS Codes
+              </h3>
+              {listing.naics_codes && listing.naics_codes.length > 0 ? (
+                <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
+                  {listing.naics_codes.map((code) => {
+                    const displayCode = resolveTo2022NaicsCode(code) || code;
+                    const name = getNaicsName(code, naicsMap);
+                    return (
+                      <div key={code} className="p-3 bg-slate-50/50 dark:bg-slate-900/60 border border-slate-200/60 dark:border-slate-800/80 rounded-xl flex items-start gap-2.5 hover:bg-slate-100/50 dark:hover:bg-slate-800/60 transition-colors">
+                        <span className="text-[10px] font-black px-2 py-0.5 bg-[#ff9500]/10 border border-[#ff9500]/30 text-[#e08400] dark:text-[#ff9d1a] rounded shrink-0 mt-0.5">
+                          {displayCode}
+                        </span>
+                        {name && (
+                          <span className="text-xs font-semibold text-slate-700 dark:text-slate-200 leading-snug">
+                            {name}
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <span className="text-xs text-muted-foreground italic">No NAICS codes specified</span>
+              )}
+            </div>
+
+            {/* Company Info */}
+            <div className="glass rounded-2xl p-5">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-4 flex items-center gap-2">
+                <Building2 size={13} className="text-blue-500" />
+                Company Info
+              </h3>
+              <div className="space-y-1">
+                {listing.year_founded && <InfoRow label="Year Founded" value={listing.year_founded} />}
+                {listing.employees_count && <InfoRow label="Employees" value={listing.employees_count.toLocaleString()} />}
+                {listing.legal_entity && <InfoRow label="Legal Entity" value={listing.legal_entity} />}
+                {listing.ownership_structure && <InfoRow label="Ownership" value={listing.ownership_structure} />}
+                {locations.length > 0 && (
+                  <InfoRow label="Location(s)" value={locations.join(', ')} />
+                )}
               </div>
             </div>
 
-            {showRequestPrompt && (
-              <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4">
-                <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl w-full max-w-md p-6 space-y-4">
-                  <h3 className="text-lg font-bold text-foreground">Request NDA</h3>
-                  <p className="text-xs text-muted-foreground">
-                    Your buyer firm profile will be shared with the seller’s deal team for approval before the NDA is released.
-                  </p>
-                  <textarea
-                    className="form-input w-full min-h-[90px]"
-                    placeholder="Optional note to the seller (e.g. investment thesis, fund mandate, timeline)..."
-                    value={requestNote}
-                    onChange={(e) => setRequestNote(e.target.value)}
-                  />
-                  <div className="flex justify-end gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setShowRequestPrompt(false)}
-                      className="px-4 py-2 rounded-xl border border-border/60 text-sm font-medium text-muted-foreground hover:text-foreground cursor-pointer"
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      type="button"
-                      disabled={ndaLoading}
-                      onClick={() => handleSubmitNdaRequest(requestNote)}
-                      className="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-accent text-white text-sm font-semibold hover:bg-accent/90 cursor-pointer disabled:opacity-50"
-                    >
-                      {ndaLoading && <Loader2 size={14} className="animate-spin" />}
-                      Submit Request
-                    </button>
+            {/* Deal Info */}
+            <div className="glass rounded-2xl p-5">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-4 flex items-center gap-2">
+                <CheckCircle2 size={13} className="text-accent" />
+                Deal Info
+              </h3>
+              <div className="space-y-4">
+                {/* Transaction types */}
+                {(listing.pref_transaction_type?.length > 0 || matchData?.pref_transaction_type?.length > 0) && (
+                  <div>
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-2">Transaction Type</p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {(listing.pref_transaction_type || matchData?.pref_transaction_type || []).map((tt, i) => (
+                        <span key={i} className="text-[11px] px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-foreground border border-slate-200 dark:border-slate-700 font-medium">
+                          {tt}
+                        </span>
+                      ))}
+                    </div>
                   </div>
+                )}
+
+                {/* Reason for sale */}
+                {(listing.categorized_keywords?.reason_for_sale?.length > 0 || matchData?.categorized_keywords?.reason_for_sale?.length > 0) && (
+                  <div>
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-2">Reason for Sale</p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {(listing.categorized_keywords?.reason_for_sale || matchData?.categorized_keywords?.reason_for_sale || []).map((r, i) => (
+                        <span key={i} className="text-[11px] px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-foreground border border-slate-200 dark:border-slate-700 font-medium">
+                          {r}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Owner / management transition period */}
+                {matchData?.owner_transition && (
+                  <InfoRow label="Owner / Management Transition Period" value={matchData.owner_transition} />
+                )}
+
+                {/* Ownership flags */}
+                {(listing.is_founder_owned || listing.is_family_owned || listing.is_female_owned || listing.is_minority_owned || listing.is_operator_owned) && (
+                  <div>
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-2">Ownership Characteristics</p>
+                    <div className="flex flex-wrap gap-1.5">
+                      <OwnershipFlag show={listing.is_founder_owned} label="Founder-Owned" />
+                      <OwnershipFlag show={listing.is_family_owned} label="Family-Owned" />
+                      <OwnershipFlag show={listing.is_female_owned} label="Female-Owned" />
+                      <OwnershipFlag show={listing.is_minority_owned} label="Minority-Owned" />
+                      <OwnershipFlag show={listing.is_operator_owned} label="Operator-Owned" />
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        {/* Keywords */}
+        {(hasCategorizedKeywords || keywords.length > 0) && (
+          <div className="glass rounded-3xl p-7 mt-6">
+            {hasCategorizedKeywords ? (
+              <div className="space-y-6">
+                <h3 className="text-sm font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
+                  <Tag size={14} className="text-accent" />
+                  Keywords by Category
+                </h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+                  {KEYWORD_CATEGORIES.map(cat => {
+                    const tags = listing.categorized_keywords[cat.id] || [];
+                    if (tags.length === 0) return null;
+                    return (
+                      <div key={cat.id} className="bg-slate-50/50 p-5 rounded-2xl border border-slate-200/50 flex flex-col justify-start">
+                        <p className="text-[10px] uppercase tracking-wider font-extrabold text-muted-foreground mb-3">{cat.label}</p>
+                        <div className="flex flex-wrap gap-1.5">
+                          {tags.map((kw, i) => (
+                            <span key={i} className="text-[11px] px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-foreground font-medium">
+                              {kw}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : (
+              <div>
+                <h3 className="text-sm font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-2 mb-4">
+                  <Tag size={14} className="text-accent" />
+                  Keywords
+                </h3>
+                <div className="flex flex-wrap gap-1.5">
+                  {keywords.slice(0, 32).map((kw, i) => (
+                    <span key={i} className="text-[11px] px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-foreground font-medium">
+                      {kw}
+                    </span>
+                  ))}
+                  {keywords.length > 32 && (
+                    <span className="text-[10px] text-muted-foreground self-center">+{keywords.length - 32} more</span>
+                  )}
                 </div>
               </div>
             )}
-
-            {showWithdrawModal && createPortal(
-              <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4">
-                <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl w-full max-w-md p-6 space-y-4">
-                  <h3 className="text-lg font-bold text-foreground">Withdraw NDA Request?</h3>
-                  <p className="text-xs text-muted-foreground">
-                    Are you sure you want to withdraw your organization’s NDA request for this listing? You can submit a new request later if needed.
-                  </p>
-                  <textarea
-                    className="form-input w-full min-h-[90px]"
-                    placeholder="Optional message (e.g. reason for withdrawing, timing update)..."
-                    value={withdrawReason}
-                    onChange={(e) => setWithdrawReason(e.target.value)}
-                  />
-                  <div className="flex justify-end gap-2">
-                    <button
-                      type="button"
-                      disabled={withdrawing}
-                      onClick={() => setShowWithdrawModal(false)}
-                      className="px-4 py-2 rounded-xl border border-border/60 text-sm font-medium text-muted-foreground hover:text-foreground cursor-pointer disabled:opacity-50"
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      type="button"
-                      disabled={withdrawing}
-                      onClick={async () => {
-                        if (!ndaRequest?.id) return;
-                        setWithdrawing(true);
-                        setNdaError(null);
-                        try {
-                          const updated = await ndaService.withdrawNdaRequest({
-                            ndaRequestId: ndaRequest.id,
-                            userId: currentUser?.id,
-                            userOrgId: buyerOrg?.id,
-                            userEmail: currentUser?.email,
-                            reason: withdrawReason,
-                          });
-                          setNdaRequest(updated);
-                          setShowWithdrawModal(false);
-                          setWithdrawReason('');
-                        } catch (err) {
-                          setNdaError(err.message || 'Failed to withdraw NDA request.');
-                        } finally {
-                          setWithdrawing(false);
-                        }
-                      }}
-                      className="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-red-600 text-white text-sm font-semibold hover:bg-red-700 cursor-pointer disabled:opacity-50"
-                    >
-                      {withdrawing && <Loader2 size={14} className="animate-spin" />}
-                      Withdraw Request
-                    </button>
-                  </div>
-                </div>
-              </div>,
-              document.body
-            )}
-
-            <NdaSigningModal
-              isOpen={showNdaModal}
-              onClose={() => setShowNdaModal(false)}
-              ndaRequest={ndaRequest}
-              role="buyer"
-              currentUser={currentUser}
-              orgId={buyerOrg?.id}
-              onUpdated={(updated) => setNdaRequest(updated)}
-            />
           </div>
-          );
+        )}
+
+        {/* Seller Advisor */}
+        <div className="glass rounded-3xl p-7 mt-6">
+          <h3 className="text-sm font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-2 mb-5">
+            <Building2 size={14} className="text-accent" />
+            Seller Advisor
+          </h3>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div>
+              <p className="text-[10px] uppercase tracking-wider font-extrabold text-muted-foreground mb-1.5">
+                Organization
+              </p>
+              <p className="text-sm font-semibold text-foreground">
+                {advisorDetails.organization?.organization_name || '--'}
+              </p>
+            </div>
+
+            <div>
+              <p className="text-[10px] uppercase tracking-wider font-extrabold text-muted-foreground mb-1.5">
+                Website
+              </p>
+              {advisorDetails.organization?.website_url ? (
+                <a
+                  href={
+                    advisorDetails.organization.website_url.startsWith('http')
+                      ? advisorDetails.organization.website_url
+                      : `https://${advisorDetails.organization.website_url}`
+                  }
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-accent hover:underline break-all"
+                >
+                  <Globe size={14} className="shrink-0" />
+                  <span>{advisorDetails.organization.website_url}</span>
+                  <ExternalLink size={12} className="shrink-0" />
+                </a>
+              ) : (
+                <p className="text-sm text-muted-foreground">--</p>
+              )}
+            </div>
+
+            <div>
+              <p className="text-[10px] uppercase tracking-wider font-extrabold text-muted-foreground mb-1.5">
+                Primary Contacts
+              </p>
+              {advisorDetails.primaryContacts.length > 0 ? (
+                <div className="space-y-2.5">
+                  {advisorDetails.primaryContacts.map((contact) => {
+                    const displayName =
+                      contact.name ||
+                      [contact.first_name, contact.last_name].filter(Boolean).join(' ') ||
+                      contact.email ||
+                      'Unnamed Contact';
+                    return (
+                      <div
+                        key={contact.id}
+                        className="bg-slate-50/70 dark:bg-slate-900/50 border border-slate-200/60 dark:border-slate-800/80 rounded-xl p-3"
+                      >
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="text-sm font-semibold text-foreground">{displayName}</span>
+                          {contact.title && (
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-accent/10 text-accent border border-accent/20">
+                              {contact.title}
+                            </span>
+                          )}
+                        </div>
+                        {contact.email && (
+                          <a
+                            href={`mailto:${contact.email}`}
+                            className="block text-xs text-muted-foreground hover:text-accent hover:underline break-all mt-0.5"
+                          >
+                            {contact.email}
+                          </a>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <p className="text-sm text-muted-foreground italic">No primary contacts assigned</p>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {showRequestPrompt && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl w-full max-w-md p-6 space-y-4">
+            <h3 className="text-lg font-bold text-foreground">Request NDA</h3>
+            <p className="text-xs text-muted-foreground">
+              Your buyer firm profile will be shared with the seller’s deal team for approval before the NDA is released.
+            </p>
+            <textarea
+              className="form-input w-full min-h-[90px]"
+              placeholder="Optional note to the seller (e.g. investment thesis, fund mandate, timeline)..."
+              value={requestNote}
+              onChange={(e) => setRequestNote(e.target.value)}
+            />
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setShowRequestPrompt(false)}
+                className="px-4 py-2 rounded-xl border border-border/60 text-sm font-medium text-muted-foreground hover:text-foreground cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={ndaLoading}
+                onClick={() => handleSubmitNdaRequest(requestNote)}
+                className="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-accent text-white text-sm font-semibold hover:bg-accent/90 cursor-pointer disabled:opacity-50"
+              >
+                {ndaLoading && <Loader2 size={14} className="animate-spin" />}
+                Submit Request
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showWithdrawModal && createPortal(
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl w-full max-w-md p-6 space-y-4">
+            <h3 className="text-lg font-bold text-foreground">Withdraw NDA Request?</h3>
+            <p className="text-xs text-muted-foreground">
+              Are you sure you want to withdraw your organization’s NDA request for this listing? You can submit a new request later if needed.
+            </p>
+            <textarea
+              className="form-input w-full min-h-[90px]"
+              placeholder="Optional message (e.g. reason for withdrawing, timing update)..."
+              value={withdrawReason}
+              onChange={(e) => setWithdrawReason(e.target.value)}
+            />
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                disabled={withdrawing}
+                onClick={() => setShowWithdrawModal(false)}
+                className="px-4 py-2 rounded-xl border border-border/60 text-sm font-medium text-muted-foreground hover:text-foreground cursor-pointer disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={withdrawing}
+                onClick={async () => {
+                  if (!ndaRequest?.id) return;
+                  setWithdrawing(true);
+                  setNdaError(null);
+                  try {
+                    const updated = await ndaService.withdrawNdaRequest({
+                      ndaRequestId: ndaRequest.id,
+                      userId: currentUser?.id,
+                      userOrgId: buyerOrg?.id,
+                      userEmail: currentUser?.email,
+                      reason: withdrawReason,
+                    });
+                    setNdaRequest(updated);
+                    setShowWithdrawModal(false);
+                    setWithdrawReason('');
+                  } catch (err) {
+                    setNdaError(err.message || 'Failed to withdraw NDA request.');
+                  } finally {
+                    setWithdrawing(false);
+                  }
+                }}
+                className="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-red-600 text-white text-sm font-semibold hover:bg-red-700 cursor-pointer disabled:opacity-50"
+              >
+                {withdrawing && <Loader2 size={14} className="animate-spin" />}
+                Withdraw Request
+              </button>
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
+
+      <NdaSigningModal
+        isOpen={showNdaModal}
+        onClose={() => setShowNdaModal(false)}
+        ndaRequest={ndaRequest}
+        role="buyer"
+        currentUser={currentUser}
+        orgId={buyerOrg?.id}
+        onUpdated={(updated) => setNdaRequest(updated)}
+      />
+    </div>
+  );
 }

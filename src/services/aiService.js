@@ -121,7 +121,7 @@ Return the result as a strict JSON object matching exactly this schema:
 {
   "seller_name": "string or null (the actual name of the company, e.g. 'Acme Manufacturing LLC')",
   "seller_anon_name": "string (ALWAYS provide a very short, 3-7 word anonymous descriptive title in Title Case that captures what the company does without using a 'Project X' code name or any real company names/trademarks, e.g., 'Medical Device Equipment Manufacturer' or 'Cloud Dental Scheduling SaaS Provider'. Never return null.)",
-  "summary": "string or null (A concise, 2-4 sentence anonymous executive summary written for potential M&A buyers. Highlight the core business model, key value proposition, and primary target market while strictly omitting any real company names or identifying trademarks. E.g., 'A leading developer of cloud-based scheduling software for dental clinics, serving over 500 active practices across the US with a highly predictable, recurring subscription revenue model.')",
+  "summary": "string or null (A concise, 2-4 sentence strictly anonymous/blind executive summary written for potential M&A buyers. Highlight the core business model, key value proposition, and primary target market. Refer to the business only generically as 'the Company' or 'a leading provider of...'. NEVER include the company name, DBA, parent/subsidiary names, 'Project X' code names, brand/product names, trademarks, URLs/domains, stock tickers, founder/executive names, customer names, or specific cities/addresses. E.g., 'A leading developer of cloud-based scheduling software for dental clinics, serving over 500 active practices across the US with a highly predictable, recurring subscription revenue model.')",
   "employees_count": number or null,
   "year_founded": number (YYYY) or null,
   "legal_entity": "string or null (Allowed values: 'Sole Proprietorship', 'LLC', 'S-Corp', 'C-Corp', 'General Partnership', 'LP', 'LLP', 'PLLC', 'PC', 'Trust', 'Nonprofit', 'Other')",
@@ -168,6 +168,7 @@ Important Rules:
     - Strategic Partner / Ambiguous Transaction: If the document only mentions "seeking a partner" or a "potential strategic transaction" without specifying a buyout or equity sale, select "Joint Venture / Strategic Alliance" or return an empty array [].
     - Divestiture vs. Asset Sale: Select "Divestiture" for business unit spin-offs/carve-outs. Select "Asset Sale" for IP, equipment, or facility sales.
 11. Ownership flags (is_founder_owned, is_female_owned, is_minority_owned, is_family_owned, is_operator_owned): Check whether the company is publicly traded (e.g., mentions an IPO, stock ticker, TSX, TSX-V, NYSE, NASDAQ). If it is a publicly traded company, set is_founder_owned and is_operator_owned to false unless majority founder/operator control is explicitly stated. Never guess ownership demographics; only set true when supported by the text.
+12. Strict Anonymity for "summary" and "seller_anon_name": Both fields are shown to buyers BEFORE an NDA is signed and MUST be 100% blind. Do NOT mention the company's real name, DBA, parent/subsidiary name, "Project X" code name, proprietary product/brand names, trademarks, website URLs/domains, stock tickers, founder/executive/employee names, named customers/partners, or specific cities/street addresses. Always refer to the business generically (e.g., "the Company", "the business", or by its industry role).
 
 
 
@@ -201,7 +202,30 @@ ${documentText}
       reasoning_effort: "low",
     });
 
-    return JSON.parse(response.choices[0].message.content);
+    const parsed = JSON.parse(response.choices[0].message.content);
+
+    // Defense-in-depth: strip any accidental leak of seller_name (or its core name) from summary
+    if (parsed?.summary && parsed?.seller_name) {
+      const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const fullName = parsed.seller_name.trim();
+      const coreName = fullName
+        .replace(/,?\s*\b(llc|inc\.?|corp\.?|corporation|ltd\.?|limited|lp|llp|pllc|pc|co\.?|company|group|holdings?)\b\.?/gi, '')
+        .trim();
+
+      const candidates = [fullName, coreName].filter((n) => n && n.length >= 3);
+      let sanitized = parsed.summary;
+      for (const name of [...new Set(candidates)].sort((a, b) => b.length - a.length)) {
+        const regex = new RegExp(`\\b${escapeRegex(name)}\\b`, 'gi');
+        sanitized = sanitized.replace(regex, (match, offset) => {
+          const before = sanitized.slice(0, offset).trimEnd();
+          const atStart = before.length === 0 || /[.!?]$/.test(before);
+          return atStart ? 'The Company' : 'the Company';
+        });
+      }
+      parsed.summary = sanitized;
+    }
+
+    return parsed;
   },
 
   /**
@@ -261,7 +285,30 @@ ${text.slice(0, 30000)}
       reasoning_effort: "low",
     });
 
-    return JSON.parse(response.choices[0].message.content);
+    const parsed = JSON.parse(response.choices[0].message.content);
+
+    // Defense-in-depth: strip any accidental leak of seller_name (or its core name) from summary
+    if (parsed?.summary && parsed?.seller_name) {
+      const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const fullName = parsed.seller_name.trim();
+      const coreName = fullName
+        .replace(/,?\s*\b(llc|inc\.?|corp\.?|corporation|ltd\.?|limited|lp|llp|pllc|pc|co\.?|company|group|holdings?)\b\.?/gi, '')
+        .trim();
+
+      const candidates = [fullName, coreName].filter((n) => n && n.length >= 3);
+      let sanitized = parsed.summary;
+      for (const name of [...new Set(candidates)].sort((a, b) => b.length - a.length)) {
+        const regex = new RegExp(`\\b${escapeRegex(name)}\\b`, 'gi');
+        sanitized = sanitized.replace(regex, (match, offset) => {
+          const before = sanitized.slice(0, offset).trimEnd();
+          const atStart = before.length === 0 || /[.!?]$/.test(before);
+          return atStart ? 'The Company' : 'the Company';
+        });
+      }
+      parsed.summary = sanitized;
+    }
+
+    return parsed;
   },
 
   /**
