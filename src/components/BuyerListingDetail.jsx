@@ -194,14 +194,32 @@ const TIER_CONFIG = {
   },
 };
 
-const KEYWORD_CATEGORIES = [
-  { id: 'industry', label: 'Industry / Vertical' },
-  { id: 'business_model', label: 'Business Model' },
-  { id: 'revenue_model', label: 'Revenue Model' },
-  { id: 'customer_type', label: 'Customer Type' },
-  { id: 'operational_model', label: 'Operational Model' },
-  { id: 'differentiation', label: 'Differentiation' },
-  { id: 'end_market', label: 'End Market' }
+const KEYWORD_GROUPS = [
+  {
+    title: 'Business & Revenue Profile',
+    colsClass: 'grid-cols-1 md:grid-cols-3',
+    items: [
+      { id: 'industry', label: 'Industry / Vertical' },
+      { id: 'business_model', label: 'Business Model' },
+      { id: 'revenue_model', label: 'Revenue Model' }
+    ]
+  },
+  {
+    title: 'Target Customers & Markets',
+    colsClass: 'grid-cols-1 md:grid-cols-2',
+    items: [
+      { id: 'customer_type', label: 'Customer Type (Size / Channel)' },
+      { id: 'end_market', label: 'End Market (Industry Served)' }
+    ]
+  },
+  {
+    title: 'Operations & Competitive Edge',
+    colsClass: 'grid-cols-1 md:grid-cols-2',
+    items: [
+      { id: 'operational_model', label: 'Operational Model' },
+      { id: 'differentiation', label: 'Differentiation' }
+    ]
+  }
 ];
 
 /* ─── Sub-components ──────────────────────────────────────────────────── */
@@ -1415,24 +1433,54 @@ export default function BuyerListingDetail({ previewListing = null, isPreview = 
                   <Tag size={14} className="text-accent" />
                   Keywords by Category
                 </h3>
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-                  {KEYWORD_CATEGORIES.map(cat => {
-                    const tags = listing.categorized_keywords[cat.id] || [];
-                    if (tags.length === 0) return null;
+                {(() => {
+                  const renderKeywordGroup = (group) => {
+                    const populatedItems = group.items.filter(
+                      (cat) => (listing.categorized_keywords[cat.id] || []).length > 0
+                    );
+                    if (populatedItems.length === 0) return null;
                     return (
-                      <div key={cat.id} className="bg-slate-50/50 p-5 rounded-2xl border border-slate-200/50 flex flex-col justify-start">
-                        <p className="text-[10px] uppercase tracking-wider font-extrabold text-muted-foreground mb-3">{cat.label}</p>
-                        <div className="flex flex-wrap gap-1.5">
-                          {tags.map((kw, i) => (
-                            <span key={i} className="text-[11px] px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-foreground font-medium">
-                              {kw}
-                            </span>
-                          ))}
+                      <div key={group.title}>
+                        <h4 className="text-xs font-semibold uppercase tracking-[0.15em] text-slate-500 mb-3 px-1">
+                          {group.title}
+                        </h4>
+                        <div className={`grid ${group.colsClass} gap-6`}>
+                          {populatedItems.map((cat) => {
+                            const tags = listing.categorized_keywords[cat.id] || [];
+                            return (
+                              <div key={cat.id} className="bg-slate-50/50 p-5 rounded-2xl border border-slate-200/50 flex flex-col justify-start">
+                                <p className="text-[10px] uppercase tracking-wider font-extrabold text-muted-foreground mb-3">{cat.label}</p>
+                                <div className="flex flex-wrap gap-1.5">
+                                  {tags.map((kw, i) => (
+                                    <span key={i} className="text-[11px] px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-foreground font-medium">
+                                      {kw}
+                                    </span>
+                                  ))}
+                                </div>
+                              </div>
+                            );
+                          })}
                         </div>
                       </div>
                     );
-                  })}
-                </div>
+                  };
+
+                  const row1 = renderKeywordGroup(KEYWORD_GROUPS[0]);
+                  const row2Groups = KEYWORD_GROUPS.slice(1)
+                    .map(renderKeywordGroup)
+                    .filter(Boolean);
+
+                  return (
+                    <div className="space-y-8">
+                      {row1}
+                      {row2Groups.length > 0 && (
+                        <div className={`grid grid-cols-1 ${row2Groups.length > 1 ? 'lg:grid-cols-2' : ''} gap-6`}>
+                          {row2Groups}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
               </div>
             ) : (
               <div>
