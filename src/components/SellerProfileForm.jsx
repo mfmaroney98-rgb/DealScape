@@ -363,7 +363,7 @@ export default function SellerProfileForm({ userId, orgId, isCorporate = false, 
     if (!loading && naicsSectors.length > 0 && !naicsExpandedOnLoad) {
       if (formData.naics_codes.length > 0) {
         const expanded = expandNaicsCodes(formData.naics_codes, naicsSectors);
-        if (expanded.length !== formData.naics_codes.length) {
+        if (expanded.length !== formData.naics_codes.length || expanded.some((c, i) => c !== formData.naics_codes[i])) {
           setFormData(prev => ({
             ...prev,
             naics_codes: expanded
@@ -554,16 +554,24 @@ export default function SellerProfileForm({ userId, orgId, isCorporate = false, 
   };
 
   const handleNaicsSectorToggle = (sector) => {
+    const sectorAliases = sector.code === '31-33'
+      ? ['31', '32', '33']
+      : sector.code === '44-45'
+        ? ['44', '45']
+        : sector.code === '48-49'
+          ? ['48', '49']
+          : [];
     const allCodes = [
       sector.code,
       ...sector.subsectors.map(s => s.code),
       ...sector.subsectors.flatMap(s => (s.industryGroups || []).map(ig => ig.code))
     ];
+    const codesToRemove = new Set([...allCodes, ...sectorAliases]);
     setFormData(prev => {
       const allSelected = allCodes.every(c => prev.naics_codes.includes(c));
       let updated = [...prev.naics_codes];
       if (allSelected) {
-        updated = updated.filter(c => !allCodes.includes(c));
+        updated = updated.filter(c => !codesToRemove.has(c));
       } else {
         allCodes.forEach(c => { if (!updated.includes(c)) updated.push(c); });
       }
@@ -953,8 +961,14 @@ export default function SellerProfileForm({ userId, orgId, isCorporate = false, 
         }
       }
 
-      // 1. Save metadata first to get ID
-      const savedListing = await sellerListingService.saveListing(sanitizedData);
+      // 1. Save metadata first to get ID (use direct UPDATE when editing to avoid upsert insert-time checks)
+      let savedListing;
+      if (isEditing && listingId) {
+        const { id: _id, created_at: _createdAt, ...updatePayload } = sanitizedData;
+        savedListing = await sellerListingService.updateListing(listingId, updatePayload);
+      } else {
+        savedListing = await sellerListingService.saveListing(sanitizedData);
+      }
 
       // 2. Handle file uploads and deletions
       const fileUpdates = {};

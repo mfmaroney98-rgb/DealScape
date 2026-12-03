@@ -13,7 +13,7 @@ import { watchlistService } from '../services/watchlistService';
 import { signingService } from '../services/signingService';
 import { supabase } from '../lib/supabase';
 import NdaSigningModal from './NdaSigningModal';
-import { fetchNaicsMap, getNaicsName, resolveTo2022NaicsCode } from '../services/naicsService';
+import { fetchNaicsMap, getNaicsName, resolveTo2022NaicsCode, compressNaicsCodes } from '../services/naicsService';
 import {
   ArrowLeft,
   Loader2,
@@ -1308,7 +1308,7 @@ export default function BuyerListingDetail({ previewListing = null, isPreview = 
               </h3>
               {listing.naics_codes && listing.naics_codes.length > 0 ? (
                 <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
-                  {listing.naics_codes.map((code) => {
+                  {compressNaicsCodes(listing.naics_codes).map((code) => {
                     const displayCode = resolveTo2022NaicsCode(code) || code;
                     const name = getNaicsName(code, naicsMap);
                     return (

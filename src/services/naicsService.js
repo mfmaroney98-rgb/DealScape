@@ -199,13 +199,16 @@ export function expandNaicsCodes(codes, sectorsTree) {
     return codes || [];
   }
 
-  const expanded = new Set(codes);
+  const expanded = new Set();
 
   codes.forEach(code => {
     let cleanCode = String(code).trim();
+    if (!cleanCode) return;
     if (['31', '32', '33'].includes(cleanCode)) cleanCode = '31-33';
     else if (['44', '45'].includes(cleanCode)) cleanCode = '44-45';
     else if (['48', '49'].includes(cleanCode)) cleanCode = '48-49';
+
+    expanded.add(cleanCode);
 
     if (cleanCode.length === 2 || cleanCode.includes('-')) {
       // It's a Sector: find it and add all its subsectors & industry groups
