@@ -3,6 +3,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { organizationService } from '../services/organizationService';
 import { buyerService } from '../services/buyerService';
 import OrganizationUsersSection from './OrganizationUsersSection';
+import TagInput from './TagInput';
 import { 
   Building2, 
   Globe, 
@@ -40,7 +41,7 @@ export default function BuyerProfileForm({ userId, orgId, onComplete }) {
     year_founded: '',
     funds: [],
     headquarters: '',
-    other_locations: ''
+    other_locations: []
   });
 
   useEffect(() => {
@@ -64,7 +65,7 @@ export default function BuyerProfileForm({ userId, orgId, onComplete }) {
           year_founded: org.year_founded != null ? String(org.year_founded) : '',
           funds: Array.isArray(org.funds) ? org.funds : [],
           headquarters: org.headquarters || '',
-          other_locations: Array.isArray(org.other_locations) ? org.other_locations.join(', ') : '',
+          other_locations: Array.isArray(org.other_locations) ? org.other_locations : [],
           overview_document_url: org.overview_document_url || '',
           overview_file_name: org.overview_file_name || ''
         };
@@ -154,7 +155,7 @@ export default function BuyerProfileForm({ userId, orgId, onComplete }) {
           size: f.size === '' ? null : Number(f.size)
         })),
         headquarters: formData.headquarters,
-        other_locations: formData.other_locations.split(',').map(l => l.trim()).filter(Boolean)
+        other_locations: formData.other_locations.map(l => l.trim()).filter(Boolean)
       });
       
       setSuccess(true);
@@ -296,18 +297,15 @@ export default function BuyerProfileForm({ userId, orgId, onComplete }) {
               <div className="field-group">
                 <label className="form-label mb-2 flex items-center gap-2">
                   <Map size={16} className="text-slate-500" />
-                  Other Locations (comma-separated)
+                  Other Locations
                 </label>
-                <div className="relative">
-                  <input
-                    type="text"
-                    name="other_locations"
-                    className="form-input"
-                    placeholder="e.g. Chicago, IL, USA, London, UK"
-                    value={formData.other_locations}
-                    onChange={handleChange}
-                  />
-                </div>
+                <TagInput
+                  tags={formData.other_locations}
+                  onChange={(tags) => setFormData(prev => ({ ...prev, other_locations: tags }))}
+                  placeholder="e.g. Chicago, IL, USA (press Enter)"
+                  commitOnComma={false}
+                  compact
+                />
               </div>
             </div>
 

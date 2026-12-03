@@ -7,13 +7,15 @@ export default function TagInput({
   placeholder = "Add tag...", 
   isInputHighlighted = false, 
   autoFilledTags = [],
-  variant = "cloud" // "cloud" or "list"
+  variant = "cloud", // "cloud" or "list"
+  commitOnComma = true,
+  compact = false
 }) {
   const [inputValue, setInputValue] = useState('');
 
   const handleKeyDown = (e) => {
-    // Add tag on Enter or Comma
-    if (e.key === 'Enter' || e.key === ',') {
+    // Add tag on Enter (and Comma when commitOnComma is enabled)
+    if (e.key === 'Enter' || (commitOnComma && e.key === ',')) {
       e.preventDefault();
       addTag(inputValue);
     } 
@@ -52,9 +54,10 @@ export default function TagInput({
         onBlur={handleBlur}
         placeholder={placeholder}
       />
-      <div 
-        className={`${variant === 'list' ? "flex flex-col gap-1" : "flex flex-wrap gap-2 items-start content-start"} min-h-[100px] p-1`}
-      >
+      {(!compact || tags.length > 0) && (
+        <div 
+          className={`${variant === 'list' ? "flex flex-col gap-1" : "flex flex-wrap gap-2 items-start content-start"} ${compact ? "p-1" : "min-h-[100px] p-1"}`}
+        >
         {tags.map((tag, index) => {
           if (variant === 'list') {
             return (
@@ -92,7 +95,8 @@ export default function TagInput({
             </span>
           );
         })}
-      </div>
+        </div>
+      )}
     </div>
   );
 }

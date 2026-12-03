@@ -4,6 +4,7 @@ import { organizationService } from '../services/organizationService';
 import { ndaTemplateService } from '../services/ndaTemplateService';
 import AutoCimConfirmModal from './AutoCimConfirmModal';
 import OrganizationUsersSection from './OrganizationUsersSection';
+import TagInput from './TagInput';
 import {
   Building2,
   Globe,
@@ -37,7 +38,7 @@ export default function SellerProfilePage({ userId, orgId, onComplete }) {
     website_url: '',
     organization_summary: '',
     headquarters: '',
-    other_locations: ''
+    other_locations: []
   });
 
   // Organization users state
@@ -77,7 +78,7 @@ export default function SellerProfilePage({ userId, orgId, onComplete }) {
           website_url: org.website_url || '',
           organization_summary: org.organization_summary || '',
           headquarters: org.headquarters || '',
-          other_locations: Array.isArray(org.other_locations) ? org.other_locations.join(', ') : ''
+          other_locations: Array.isArray(org.other_locations) ? org.other_locations : []
         });
         setNdaDefaults({
           default_nda_approval_required: org.default_nda_approval_required ?? true,
@@ -117,7 +118,7 @@ export default function SellerProfilePage({ userId, orgId, onComplete }) {
         website_url: formData.website_url,
         organization_summary: formData.organization_summary,
         headquarters: formData.headquarters,
-        other_locations: formData.other_locations.split(',').map(l => l.trim()).filter(Boolean)
+        other_locations: formData.other_locations.map(l => l.trim()).filter(Boolean)
       });
 
       setSuccess(true);
@@ -348,18 +349,15 @@ export default function SellerProfilePage({ userId, orgId, onComplete }) {
                 <div className="field-group">
                   <label className="form-label mb-2 flex items-center gap-2">
                     <Map size={16} className="text-slate-500" />
-                    Other Locations (comma-separated)
+                    Other Locations
                   </label>
-                  <div className="relative">
-                    <input
-                      type="text"
-                      name="other_locations"
-                      className="form-input"
-                      placeholder="e.g. Chicago, IL, USA, London, UK"
-                      value={formData.other_locations}
-                      onChange={handleChange}
-                    />
-                  </div>
+                  <TagInput
+                    tags={formData.other_locations}
+                    onChange={(tags) => setFormData(prev => ({ ...prev, other_locations: tags }))}
+                    placeholder="e.g. Chicago, IL, USA (press Enter)"
+                    commitOnComma={false}
+                    compact
+                  />
                 </div>
               </div>
 
