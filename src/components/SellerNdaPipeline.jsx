@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { Link } from 'react-router-dom';
 import { ndaService } from '../services/ndaService';
 import { ndaTemplateService } from '../services/ndaTemplateService';
 import { signingService } from '../services/signingService';
@@ -257,9 +258,22 @@ export default function SellerNdaPipeline({ listingId, orgId, listing = null, on
                 <div className="space-y-1.5 min-w-0">
                   <div className="flex items-center gap-2.5 flex-wrap">
                     <Building2 size={16} className="text-indigo-500 shrink-0" />
-                    <span className="font-bold text-base text-slate-900 dark:text-white">
-                      {buyerOrgName}
-                    </span>
+                    {req.buyer_org_id ? (
+                      <Link
+                        to={`/dashboard/seller/organizations/${req.buyer_org_id}`}
+                        state={{
+                          from: `/dashboard/seller/listings/${listingId}?tab=ndas`,
+                          backLabel: 'Back to NDAs & CIM Access',
+                        }}
+                        className="font-bold text-base text-slate-900 dark:text-white hover:text-indigo-600 dark:hover:text-indigo-400 hover:underline transition-colors"
+                      >
+                        {buyerOrgName}
+                      </Link>
+                    ) : (
+                      <span className="font-bold text-base text-slate-900 dark:text-white">
+                        {buyerOrgName}
+                      </span>
+                    )}
                     {req.buyer_org?.buyer_type && (
                       <span className="px-2 py-0.5 rounded-md text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
                         {req.buyer_org.buyer_type}

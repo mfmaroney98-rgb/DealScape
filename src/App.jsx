@@ -13,6 +13,8 @@ import BuyerCriteriaList from './components/BuyerCriteriaList';
 import BuyerListingDetail from './components/BuyerListingDetail';
 import BuyerProfileForm from './components/BuyerProfileForm';
 import SellerProfilePage from './components/SellerProfilePage';
+import SellerOrganizationOverview from './components/SellerOrganizationOverview';
+import BuyerOrganizationOverview from './components/BuyerOrganizationOverview';
 import OrganizationOnboarding from './components/OrganizationOnboarding';
 import OrganizationTypeSelection from './components/OrganizationTypeSelection';
 import Navbar from './components/Navbar';
@@ -960,6 +962,24 @@ function App() {
             }
           />
           <Route
+            path="/dashboard/buyer/organizations/:orgId"
+            element={
+              session ? (
+                profile === undefined ? (
+                  <div className="min-h-screen flex items-center justify-center">
+                    <Loader2 className="animate-spin text-indigo-500" size={32} />
+                  </div>
+                ) : (profile?.role === 'buyer' || profile?.organization?.type === 'buyer' || profile?.role === 'corporate') ? (
+                  <SellerOrganizationOverview />
+                ) : (
+                  <Navigate to="/dashboard/seller" replace />
+                )
+              ) : (
+                <Navigate to="/" />
+              )
+            }
+          />
+          <Route
             path="/dashboard"
             element={
               session ? (
@@ -1033,6 +1053,24 @@ function App() {
                   </div>
                 ) : (profile?.role === 'seller' || profile?.role === 'corporate') ? (
                   <SellerListingOverview orgId={activeOrgId} isCorporate={activeIsCorporate} />
+                ) : (
+                  <Navigate to="/dashboard/buyer" replace />
+                )
+              ) : (
+                <Navigate to="/" />
+              )
+            }
+          />
+          <Route
+            path="/dashboard/seller/organizations/:orgId"
+            element={
+              session ? (
+                profile === undefined ? (
+                  <div className="min-h-screen flex items-center justify-center">
+                    <Loader2 className="animate-spin text-indigo-500" size={32} />
+                  </div>
+                ) : (profile?.role === 'seller' || profile?.organization?.type === 'seller' || profile?.role === 'corporate') ? (
+                  <BuyerOrganizationOverview />
                 ) : (
                   <Navigate to="/dashboard/buyer" replace />
                 )

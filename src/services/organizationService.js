@@ -191,5 +191,104 @@ export const organizationService = {
       organization: orgRes.data || null,
       primaryContacts
     };
+  },
+
+  /**
+   * Fetches a seller organization's buyer-facing profile:
+   * core org details, team members, and active anonymized listings (never seller_name or cim_url).
+   */
+  async getSellerPublicProfile(orgId) {
+    if (!orgId) throw new Error('Organization ID is required');
+
+    const [orgRes, usersRes, listingsRes] = await Promise.all([
+      supabase
+        .from('organizations')
+        .select('id, organization_name, type, website_url, organization_summary, headquarters, other_locations, created_at')
+        .eq('id', orgId)
+        .maybeSingle(),
+      supabase
+        .from('user_profiles')
+        .select('id, name, first_name, last_name, title, email')
+        .eq('organization_id', orgId),
+      supabase
+        .from('seller_listings')
+        .select(
+          'id, seller_anon_name, summary, locations, pref_transaction_type, ' +
+          'search_revenue, search_ebitda, search_ebitda_margin, naics_codes, created_at'
+        )
+        .eq('organization_id', orgId)
+        .eq('status', 'Active')
+        .order('created_at', { ascending: false })
+    ]);
+
+    if (orgRes.error) throw orgRes.error;
+    if (usersRes.error) console.warn('Could not load seller team members:', usersRes.error);
+    if (listingsRes.error) console.warn('Could not load seller active listings:', listingsRes.error);
+
+    const teamMembers = (usersRes.data || []).sort((a, b) => {
+      const aName = (a.first_name || a.name || a.email || '').trim().toLowerCase();
+      const bName = (b.first_name || b.name || b.email || '').trim().toLowerCase();
+      return aName.localeCompare(bName);
+    });
+
+    return {
+      organization: orgRes.data || null,
+      teamMembers,
+      activeListings: listingsRes.data || []
+    };
+  },
+
+  /**
+   * Fetches a buyer organization's seller-facing profile:
+   * core org details, team members, and active (non-archived) investment criteria.
+   */
+  async getBuyerPublicProfile(orgId) {
+    if (!orgId) throw new Error('Organization ID is required');
+
+    const [orgRes, usersRes, criteriaRes] = await Promise.all([
+      supabase
+        .from('organizations')
+        .select(
+          'id, organization_name, type, buyer_type, website_url, organization_summary, ' +
+          'headquarters, other_locations, aum, year_founded, funds, ' +
+          'overview_document_url, overview_file_name, created_at'
+        )
+        .eq('id', orgId)
+        .maybeSingle(),
+      supabase
+        .from('user_profiles')
+        .select('id, name, first_name, last_name, title, email')
+        .eq('organization_id', orgId),
+      supabase
+        .from('buyer_criteria')
+        .select(
+          'id, investment_criteria_name, locations, naics_codes, keywords, ' +
+          'categorized_keywords, pref_transaction_type, financial_criteria, ' +
+          'search_enterprise_value_min, search_enterprise_value_max, ' +
+          'search_equity_value_min, search_equity_value_max, ' +
+          'require_founder_owned, require_female_owned, require_minority_owned, ' +
+          'require_family_owned, require_operator_owned, ' +
+          'overview_document_url, overview_file_name, created_at'
+        )
+        .eq('organization_id', orgId)
+        .eq('archived', false)
+        .order('created_at', { ascending: false })
+    ]);
+
+    if (orgRes.error) throw orgRes.error;
+    if (usersRes.error) console.warn('Could not load buyer team members:', usersRes.error);
+    if (criteriaRes.error) console.warn('Could not load buyer criteria:', criteriaRes.error);
+
+    const teamMembers = (usersRes.data || []).sort((a, b) => {
+      const aName = (a.first_name || a.name || a.email || '').trim().toLowerCase();
+      const bName = (b.first_name || b.name || b.email || '').trim().toLowerCase();
+      return aName.localeCompare(bName);
+    });
+
+    return {
+      organization: orgRes.data || null,
+      teamMembers,
+      criteriaList: criteriaRes.data || []
+    };
   }
 };

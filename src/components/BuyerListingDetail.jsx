@@ -809,11 +809,11 @@ export default function BuyerListingDetail({ previewListing = null, isPreview = 
           </div>
         ) : (
           <Link
-            to="/dashboard/buyer"
+            to={location.state?.from || '/dashboard/buyer'}
             className="inline-flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors mb-8 group"
           >
             <ArrowLeft size={16} className="transition-transform group-hover:-translate-x-1" />
-            Back to Buyer Dashboard
+            {location.state?.backLabel || 'Back to Buyer Dashboard'}
           </Link>
         )}
 
@@ -1514,9 +1514,23 @@ export default function BuyerListingDetail({ previewListing = null, isPreview = 
               <p className="text-[10px] uppercase tracking-wider font-extrabold text-muted-foreground mb-1.5">
                 Organization
               </p>
-              <p className="text-sm font-semibold text-foreground">
-                {advisorDetails.organization?.organization_name || '--'}
-              </p>
+              {!isPreview && advisorDetails.organization?.id ? (
+                <Link
+                  to={`/dashboard/buyer/organizations/${advisorDetails.organization.id}`}
+                  state={{
+                    from: location.pathname + location.search,
+                    backLabel: 'Back to Listing',
+                  }}
+                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-accent hover:underline"
+                >
+                  <span>{advisorDetails.organization.organization_name || '--'}</span>
+                  <ExternalLink size={12} className="shrink-0" />
+                </Link>
+              ) : (
+                <p className="text-sm font-semibold text-foreground">
+                  {advisorDetails.organization?.organization_name || '--'}
+                </p>
+              )}
             </div>
 
             <div>

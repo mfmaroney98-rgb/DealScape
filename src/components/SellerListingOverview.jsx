@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { useParams, Link, useNavigate } from 'react-router-dom';
+import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { sellerListingService } from '../services/sellerListingService';
 import { organizationService } from '../services/organizationService';
 import { supabase } from '../lib/supabase';
@@ -10,11 +10,17 @@ import { ArrowLeft, Loader2, Edit3, EyeOff, Eye, XCircle, Trash2, Users, FileTex
 export default function SellerListingOverview({ orgId, isCorporate }) {
   const { id } = useParams();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const validTabs = ['overview', 'buyers', 'ndas', 'preview'];
+  const tabParam = searchParams.get('tab');
+  const activeTab = validTabs.includes(tabParam) ? tabParam : 'overview';
+  const setActiveTab = (nextTab) => {
+    setSearchParams(nextTab === 'overview' ? {} : { tab: nextTab }, { replace: true });
+  };
 
   const [listing, setListing] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [activeTab, setActiveTab] = useState('overview'); // overview, buyers, preview
   const [downloadingFile, setDownloadingFile] = useState(null); // 'teaser' or 'cim' or null
   const [viewingFile, setViewingFile] = useState(null); // 'teaser' or 'cim' or null
   const [downloadError, setDownloadError] = useState(null);
