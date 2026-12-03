@@ -313,7 +313,7 @@ export default function SellerListingOverview({ orgId, isCorporate }) {
               }`}
           >
             <FileSignature size={15} />
-            NDAs &amp; Access
+            NDAs &amp; CIM Access
           </button>
           <button
             onClick={() => setActiveTab('preview')}
@@ -391,29 +391,6 @@ export default function SellerListingOverview({ orgId, isCorporate }) {
                     No anonymous business summary added yet. Edit the listing to add one.
                   </p>
                 )}
-              </div>
-
-              {/* Buyer Information (Mock) */}
-              <div className="p-6 rounded-2xl border border-slate-200/60 dark:border-slate-700/40">
-                <h3 className="text-xl font-bold mb-4 text-indigo-400 dark:text-white">Buyer Information</h3>
-                <div className="space-y-4">
-                  <div className="flex justify-between items-center">
-                    <span className="text-sm text-slate-500 dark:text-slate-400"># Ideal Matches</span>
-                    <span className="text-lg font-bold text-emerald-600 dark:text-emerald-400">0</span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-sm text-slate-500 dark:text-slate-400"># NDAs Requested</span>
-                    <span className="text-lg font-bold text-indigo-600 dark:text-indigo-400">0</span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-sm text-slate-500 dark:text-slate-400"># NDAs Requested but Not Sent</span>
-                    <span className="text-lg font-bold text-orange-600 dark:text-orange-400">0</span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-sm text-slate-500 dark:text-slate-400"># NDAs Sent</span>
-                    <span className="text-lg font-bold text-blue-600 dark:text-blue-400">0</span>
-                  </div>
-                </div>
               </div>
             </div>
 
@@ -900,7 +877,11 @@ export default function SellerListingOverview({ orgId, isCorporate }) {
         )}
 
         {activeTab === 'ndas' && (
-          <SellerNdaPipeline listingId={id} orgId={listing.organization_id || orgId} listing={listing} />
+          <SellerNdaPipeline
+            listingId={id}
+            orgId={listing.organization_id || orgId}
+            listing={listing}
+          />
         )}
 
         {activeTab === 'preview' && (

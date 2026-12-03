@@ -28,7 +28,7 @@ const STATUS_BADGE = {
   withdrawn: { label: 'Withdrawn', cls: 'bg-slate-500/10 text-slate-400 border-slate-500/20' },
 };
 
-export default function SellerNdaPipeline({ listingId, orgId, listing = null }) {
+export default function SellerNdaPipeline({ listingId, orgId, listing = null, onRequestsUpdated = null }) {
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -46,6 +46,7 @@ export default function SellerNdaPipeline({ listingId, orgId, listing = null }) 
       setLoading(true);
       const data = await ndaService.getSellerListingNdaRequests(listingId);
       setRequests(data);
+      if (onRequestsUpdated) onRequestsUpdated(data);
     } catch (err) {
       console.error('Failed to load NDA requests:', err);
       setError(err.message || 'Failed to load NDA requests.');
@@ -155,6 +156,49 @@ export default function SellerNdaPipeline({ listingId, orgId, listing = null }) 
     );
   }
 
+  const stageCounts = [
+    {
+      label: 'Pending Approval',
+      value: requests.filter((r) => r.status === 'requested').length,
+      cls: 'bg-amber-500/10 text-amber-500 border-amber-500/20',
+    },
+    {
+      label: 'Awaiting Buyer Sign',
+      value: requests.filter((r) => r.status === 'awaiting_buyer_signature').length,
+      cls: 'bg-blue-500/10 text-blue-500 border-blue-500/20',
+    },
+    {
+      label: 'In Redline',
+      value: requests.filter((r) => r.status === 'in_redline').length,
+      cls: 'bg-purple-500/10 text-purple-500 border-purple-500/20',
+    },
+    {
+      label: 'Needs Countersign',
+      value: requests.filter((r) => r.status === 'awaiting_seller_countersign').length,
+      cls: 'bg-indigo-500/10 text-indigo-500 border-indigo-500/20',
+    },
+    {
+      label: 'NDAs Executed',
+      value: requests.filter((r) => r.status === 'executed').length,
+      cls: 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20',
+    },
+    {
+      label: 'CIMs Pending Release',
+      value: requests.filter((r) => r.status === 'executed' && !r.cim_access_granted).length,
+      cls: 'bg-amber-500/10 text-amber-500 border-amber-500/20',
+    },
+    {
+      label: 'CIMs Released',
+      value: requests.filter((r) => r.status === 'executed' && r.cim_access_granted).length,
+      cls: 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20',
+    },
+    {
+      label: 'Declined / Withdrawn',
+      value: requests.filter((r) => r.status === 'declined' || r.status === 'withdrawn').length,
+      cls: 'bg-slate-500/10 text-slate-400 border-slate-500/20',
+    },
+  ];
+
   return (
     <div className="space-y-6">
       {error && (
@@ -164,18 +208,44 @@ export default function SellerNdaPipeline({ listingId, orgId, listing = null }) 
         </div>
       )}
 
-      {requests.length === 0 ? (
-        <div className="p-12 rounded-2xl border border-slate-200/60 dark:border-slate-700/40 text-center flex flex-col items-center justify-center min-h-[320px]">
-          <div className="w-14 h-14 bg-indigo-500/10 rounded-2xl mb-4 flex items-center justify-center text-indigo-500">
-            <FileSignature size={28} />
+      <div className="grid grid-cols-1 lg:grid-cols-[260px_1fr] gap-6 items-start">
+        {/* Left: NDA & CIM Stage Summary */}
+        <div className="p-5 rounded-2xl border border-slate-200/60 dark:border-slate-700/40 bg-white/60 dark:bg-slate-900/40">
+          <h3 className="text-base font-bold mb-4 text-slate-900 dark:text-white">
+            NDA &amp; CIM Summary
+          </h3>
+          <div className="space-y-2.5">
+            {stageCounts.map((s) => (
+              <div key={s.label} className="flex justify-between items-center gap-2">
+                <span className="text-xs font-medium text-slate-600 dark:text-slate-400">{s.label}</span>
+                <span
+                  className={`px-2.5 py-0.5 rounded-full text-xs font-semibold border tabular-nums ${
+                    s.value > 0
+                      ? s.cls
+                      : 'bg-slate-100/70 dark:bg-slate-800/60 text-slate-400 dark:text-slate-500 border-slate-200/60 dark:border-slate-700/50'
+                  }`}
+                >
+                  {s.value}
+                </span>
+              </div>
+            ))}
           </div>
-          <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2">No NDA Requests Yet</h3>
-          <p className="text-sm text-slate-500 dark:text-slate-400 max-w-md">
-            When buyers request an NDA for this listing, their firm profile, signature status, redlines, and CIM access controls will appear here.
-          </p>
         </div>
-      ) : (
-        <div className="space-y-4">
+
+        {/* Right: Requests List */}
+        <div className="min-w-0">
+          {requests.length === 0 ? (
+            <div className="p-12 rounded-2xl border border-slate-200/60 dark:border-slate-700/40 text-center flex flex-col items-center justify-center min-h-[320px]">
+              <div className="w-14 h-14 bg-indigo-500/10 rounded-2xl mb-4 flex items-center justify-center text-indigo-500">
+                <FileSignature size={28} />
+              </div>
+              <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2">No NDA Requests Yet</h3>
+              <p className="text-sm text-slate-500 dark:text-slate-400 max-w-md">
+                When buyers request an NDA for this listing, their firm profile, signature status, redlines, and CIM access controls will appear here.
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-4">
           {requests.map((req) => {
             const badge = STATUS_BADGE[req.status] || STATUS_BADGE.requested;
             const buyerOrgName = req.buyer_org?.organization_name || 'Buyer Organization';
@@ -322,8 +392,10 @@ export default function SellerNdaPipeline({ listingId, orgId, listing = null }) 
               </div>
             );
           })}
+            </div>
+          )}
         </div>
-      )}
+      </div>
 
       <NdaSigningModal
         isOpen={Boolean(activeModalReq)}
