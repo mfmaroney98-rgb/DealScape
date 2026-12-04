@@ -1521,10 +1521,9 @@ export default function BuyerListingDetail({ previewListing = null, isPreview = 
                     from: location.pathname + location.search,
                     backLabel: 'Back to Listing',
                   }}
-                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-accent hover:underline"
+                  className="inline-flex items-center text-sm font-semibold text-foreground hover:text-accent hover:underline transition-colors"
                 >
-                  <span>{advisorDetails.organization.organization_name || '--'}</span>
-                  <ExternalLink size={12} className="shrink-0" />
+                  {advisorDetails.organization.organization_name || '--'}
                 </Link>
               ) : (
                 <p className="text-sm font-semibold text-foreground">
