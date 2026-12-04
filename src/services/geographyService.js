@@ -91,3 +91,59 @@ export async function fetchGeographyTree() {
     });
 }
 
+/**
+ * Compresses selected location keys (e.g. 'US:Alabama') into the lowest covering
+ * parent labels using the geography tree (continent -> country -> state).
+ */
+export function compressGeographyLocations(locations, geoTree) {
+  if (!Array.isArray(locations) || locations.length === 0) return [];
+
+  if (!Array.isArray(geoTree) || geoTree.length === 0) {
+    return [...new Set(locations.map(l => (typeof l === 'string' ? l.split(':').pop().trim() : '')).filter(Boolean))];
+  }
+
+  const locSet = new Set(locations);
+  const matchedKeys = new Set();
+  const labels = [];
+
+  for (const continent of geoTree) {
+    const allContinentKeys = continent.countries.flatMap(c =>
+      c.states.map(s => `${c.code}:${s}`)
+    );
+
+    if (allContinentKeys.length > 0 && allContinentKeys.every(k => locSet.has(k))) {
+      labels.push(continent.name);
+      allContinentKeys.forEach(k => matchedKeys.add(k));
+      continue;
+    }
+
+    for (const country of continent.countries) {
+      const ctryKeys = country.states.map(s => `${country.code}:${s}`);
+      if (ctryKeys.length > 0 && ctryKeys.every(k => locSet.has(k))) {
+        labels.push(country.name);
+        ctryKeys.forEach(k => matchedKeys.add(k));
+      } else {
+        for (const stateName of country.states) {
+          const key = `${country.code}:${stateName}`;
+          if (locSet.has(key)) {
+            labels.push(stateName);
+            matchedKeys.add(key);
+          }
+        }
+      }
+    }
+  }
+
+  for (const raw of locations) {
+    if (!matchedKeys.has(raw) && typeof raw === 'string') {
+      const cleaned = raw.split(':').pop().trim();
+      if (cleaned && !labels.includes(cleaned)) {
+        labels.push(cleaned);
+      }
+    }
+  }
+
+  return labels;
+}
+
+

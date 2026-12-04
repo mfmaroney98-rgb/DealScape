@@ -270,7 +270,7 @@ const Signup = () => {
   );
 };
 
-const DashboardActionCard = ({ title, subtitle, icon: Icon, to, active, buttonText, inactiveButtonText, activeText, activeTo, secondaryAction, secondaryTo, onSecondaryClick }) => (
+const DashboardActionCard = ({ title, subtitle, icon: Icon, to, active, buttonText, inactiveButtonText, activeText, activeTo, activeButtonVariant = 'secondary', secondaryAction, secondaryTo, onSecondaryClick }) => (
   <Card 
     featured={!active} 
     className="p-10 flex flex-col items-center text-center group"
@@ -297,12 +297,12 @@ const DashboardActionCard = ({ title, subtitle, icon: Icon, to, active, buttonTe
         <>
           {activeTo ? (
             <Link to={activeTo} className="block w-full">
-              <Button variant="secondary" className="w-full h-14">
+              <Button variant={activeButtonVariant} className="w-full h-14">
                 {buttonText || 'View Details'}
               </Button>
             </Link>
           ) : (
-            <Button variant="secondary" className="w-full h-14">
+            <Button variant={activeButtonVariant} className="w-full h-14">
               {buttonText || 'View Details'}
             </Button>
           )}
@@ -387,6 +387,7 @@ const SellerDashboard = ({ hasListing, profile }) => (
           activeText="Profile Active"
           buttonText="Edit Profile"
           inactiveButtonText="Edit Profile"
+          activeButtonVariant="primary"
           activeTo="/dashboard/seller/profile"
         />
         <MessagesCard />

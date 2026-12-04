@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { useParams, useLocation, Link } from 'react-router-dom';
 import { organizationService } from '../services/organizationService';
 import { fetchNaicsMap, getNaicsName, resolveTo2022NaicsCode, compressNaicsCodes } from '../services/naicsService';
-import { fetchGeographyTree } from '../services/geographyService';
+import { fetchGeographyTree, compressGeographyLocations } from '../services/geographyService';
 import {
   ArrowLeft,
   Loader2,
@@ -24,8 +24,6 @@ import {
   CheckCircle2,
   Briefcase,
   ChevronRight,
-  Plus,
-  Minus,
   X,
 } from 'lucide-react';
 
@@ -60,11 +58,6 @@ const isPercentMetric = (metricName = '') => {
 const normalizeUrl = (url) => {
   if (!url) return '';
   return url.startsWith('http://') || url.startsWith('https://') ? url : `https://${url}`;
-};
-
-const cleanLocations = (locs) => {
-  if (!Array.isArray(locs)) return [];
-  return locs.map((l) => (typeof l === 'string' ? l.split(':').pop().trim() : '')).filter(Boolean);
 };
 
 const KEYWORD_GROUPS = [
@@ -115,8 +108,6 @@ export default function BuyerOrganizationOverview() {
   const [naicsMap, setNaicsMap] = useState(null);
   const [geoTree, setGeoTree] = useState([]);
   const [selectedCriteria, setSelectedCriteria] = useState(null);
-  const [expandedContinents, setExpandedContinents] = useState(new Set());
-  const [expandedCountries, setExpandedCountries] = useState(new Set());
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -137,34 +128,6 @@ export default function BuyerOrganizationOverview() {
       .then((tree) => setGeoTree(tree || []))
       .catch((err) => console.warn('Failed to load geography tree:', err));
   }, []);
-
-  useEffect(() => {
-    if (!selectedCriteria || geoTree.length === 0) return;
-    const rawLocs = Array.isArray(selectedCriteria.locations) ? selectedCriteria.locations : [];
-    const locSet = new Set(rawLocs);
-    const nextContinents = new Set();
-    const nextCountries = new Set();
-
-    geoTree.forEach((continent) => {
-      let continentHasMatch = false;
-      continent.countries.forEach((country) => {
-        const matchedStates = country.states.filter((s) => locSet.has(`${country.code}:${s}`));
-        if (matchedStates.length > 0) {
-          continentHasMatch = true;
-          // Auto-expand partially selected countries; keep full-country selections collapsed by default
-          if (matchedStates.length < country.states.length) {
-            nextCountries.add(country.code);
-          }
-        }
-      });
-      if (continentHasMatch) {
-        nextContinents.add(continent.name);
-      }
-    });
-
-    setExpandedContinents(nextContinents);
-    setExpandedCountries(nextCountries);
-  }, [selectedCriteria, geoTree]);
 
   useEffect(() => {
     if (!orgId) return;
@@ -407,10 +370,6 @@ export default function BuyerOrganizationOverview() {
                     const txTypes = Array.isArray(criteria.pref_transaction_type)
                       ? criteria.pref_transaction_type.filter(Boolean)
                       : [];
-                    const rawNaics = Array.isArray(criteria.naics_codes) ? criteria.naics_codes : [];
-                    const resolvedNaics = rawNaics.length > 0
-                      ? compressNaicsCodes(rawNaics.map((c) => resolveTo2022NaicsCode(c)))
-                      : [];
 
                     return (
                       <button
@@ -461,21 +420,13 @@ export default function BuyerOrganizationOverview() {
                               </div>
                             )}
 
-                            {(resolvedNaics.length > 0 || txTypes.length > 0) && (
+                            {txTypes.length > 0 && (
                               <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-                                {resolvedNaics.length > 0 && (
-                                  <span className="inline-flex items-center gap-1.5">
-                                    <Briefcase size={12} className="text-indigo-500 shrink-0" />
-                                    {resolvedNaics.length} target {resolvedNaics.length === 1 ? 'industry' : 'industries'}
-                                  </span>
-                                )}
-                                {txTypes.length > 0 && (
-                                  <span className="inline-flex items-center gap-1.5">
-                                    <CheckCircle2 size={12} className="text-indigo-500 shrink-0" />
-                                    {txTypes.slice(0, 2).join(', ')}
-                                    {txTypes.length > 2 && ` +${txTypes.length - 2}`}
-                                  </span>
-                                )}
+                                <span className="inline-flex items-center gap-1.5">
+                                  <CheckCircle2 size={12} className="text-indigo-500 shrink-0" />
+                                  {txTypes.slice(0, 2).join(', ')}
+                                  {txTypes.length > 2 && ` +${txTypes.length - 2}`}
+                                </span>
                               </div>
                             )}
                           </div>
@@ -660,14 +611,7 @@ export default function BuyerOrganizationOverview() {
               }))
               .filter((fc) => fc.metric && fc.range)
           : [];
-        const rawLocs = Array.isArray(selectedCriteria.locations) ? selectedCriteria.locations : [];
-        const locSet = new Set(rawLocs);
-        const allTreeKeys = new Set(
-          geoTree.flatMap((continent) =>
-            continent.countries.flatMap((c) => c.states.map((s) => `${c.code}:${s}`))
-          )
-        );
-        const unmatchedLocs = cleanLocations(rawLocs.filter((loc) => !allTreeKeys.has(loc)));
+        const compressedGeos = compressGeographyLocations(selectedCriteria.locations, geoTree);
 
         const txTypes = Array.isArray(selectedCriteria.pref_transaction_type)
           ? selectedCriteria.pref_transaction_type.filter(Boolean)
@@ -692,31 +636,13 @@ export default function BuyerOrganizationOverview() {
           selectedCriteria.require_operator_owned && 'Operator-Owned',
         ].filter(Boolean);
 
-        const toggleContinentExpand = (name) => {
-          setExpandedContinents((prev) => {
-            const next = new Set(prev);
-            if (next.has(name)) next.delete(name);
-            else next.add(name);
-            return next;
-          });
-        };
-
-        const toggleCountryExpand = (code) => {
-          setExpandedCountries((prev) => {
-            const next = new Set(prev);
-            if (next.has(code)) next.delete(code);
-            else next.add(code);
-            return next;
-          });
-        };
-
         return (
           <div
             className="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4"
             onClick={() => setSelectedCriteria(null)}
           >
             <div
-              className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-2xl w-full max-w-3xl max-h-[85vh] flex flex-col overflow-hidden"
+              className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-2xl w-full max-w-[920px] max-h-[85vh] flex flex-col overflow-hidden"
               onClick={(e) => e.stopPropagation()}
             >
               {/* Modal Header */}
@@ -784,145 +710,22 @@ export default function BuyerOrganizationOverview() {
                   </div>
                 )}
 
-                {(geoTree.length > 0 || unmatchedLocs.length > 0) && (
+                {compressedGeos.length > 0 && (
                   <div>
                     <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground mb-2.5 flex items-center gap-1.5">
                       <MapPin size={12} className="text-indigo-500" />
                       Target Geographies
                     </p>
-                    {geoTree.length > 0 && (
-                      <div className="geo-tree min-h-[220px] max-h-[420px] overflow-y-auto pr-2 rounded-2xl bg-slate-50/70 dark:bg-slate-950/40 border border-slate-200/70 dark:border-slate-800/80 p-3">
-                        {geoTree.map((continent, coIdx) => {
-                          const isLastContinent = coIdx === geoTree.length - 1;
-                          const allContinentKeys = continent.countries.flatMap((c) =>
-                            c.states.map((s) => `${c.code}:${s}`)
-                          );
-                          const allContSelected =
-                            allContinentKeys.length > 0 && allContinentKeys.every((k) => locSet.has(k));
-                          const someContSelected =
-                            allContinentKeys.some((k) => locSet.has(k)) && !allContSelected;
-                          const isContExpanded = expandedContinents.has(continent.name);
-
-                          return (
-                            <div key={continent.name} className={`geo-branch ${isLastContinent ? 'geo-branch-last' : ''}`}>
-                              <div className="geo-row group">
-                                <button
-                                  type="button"
-                                  onClick={() => toggleContinentExpand(continent.name)}
-                                  className={`geo-expand-btn ${isContExpanded ? 'expanded' : ''}`}
-                                >
-                                  {isContExpanded ? <Minus size={10} strokeWidth={3} /> : <Plus size={10} strokeWidth={3} />}
-                                </button>
-                                <div
-                                  className={`geo-check pointer-events-none ${allContSelected ? 'checked' : someContSelected ? 'partial' : ''}`}
-                                >
-                                  {allContSelected && <CheckCircle2 size={14} />}
-                                </div>
-                                <button
-                                  type="button"
-                                  onClick={() => toggleContinentExpand(continent.name)}
-                                  className={`geo-label-semi text-left ${
-                                    allContSelected || someContSelected
-                                      ? 'text-indigo-600 dark:text-indigo-400 font-bold'
-                                      : 'opacity-70'
-                                  }`}
-                                >
-                                  {continent.name}
-                                </button>
-                              </div>
-
-                              {isContExpanded && (
-                                <div className="geo-children">
-                                  {continent.countries.map((country, cIdx) => {
-                                    const isLastCountry = cIdx === continent.countries.length - 1;
-                                    const ctryKeys = country.states.map((s) => `${country.code}:${s}`);
-                                    const allCtrySelected =
-                                      ctryKeys.length > 0 && ctryKeys.every((k) => locSet.has(k));
-                                    const someCtrySelected =
-                                      ctryKeys.some((k) => locSet.has(k)) && !allCtrySelected;
-                                    const isCtryExpanded = expandedCountries.has(country.code);
-
-                                    return (
-                                      <div key={country.code} className={`geo-branch ${isLastCountry ? 'geo-branch-last' : ''}`}>
-                                        <div className="geo-row group">
-                                          <button
-                                            type="button"
-                                            onClick={() => toggleCountryExpand(country.code)}
-                                            className={`geo-expand-btn ${isCtryExpanded ? 'expanded' : ''}`}
-                                          >
-                                            {isCtryExpanded ? <Minus size={10} strokeWidth={3} /> : <Plus size={10} strokeWidth={3} />}
-                                          </button>
-                                          <div
-                                            className={`geo-check-sm pointer-events-none ${allCtrySelected ? 'checked' : someCtrySelected ? 'partial' : ''}`}
-                                          >
-                                            {allCtrySelected && <CheckCircle2 size={12} />}
-                                          </div>
-                                          <button
-                                            type="button"
-                                            onClick={() => toggleCountryExpand(country.code)}
-                                            className={`geo-label-state text-left ${
-                                              allCtrySelected || someCtrySelected
-                                                ? 'selected font-semibold'
-                                                : 'opacity-70'
-                                            }`}
-                                          >
-                                            {country.name}
-                                          </button>
-                                        </div>
-
-                                        {isCtryExpanded && (
-                                          <div className="geo-children">
-                                            {country.states.map((stateName, sIdx) => {
-                                              const isLastState = sIdx === country.states.length - 1;
-                                              const stateKey = `${country.code}:${stateName}`;
-                                              const isStateSelected = locSet.has(stateKey);
-                                              return (
-                                                <div
-                                                  key={stateKey}
-                                                  className={`geo-branch ${isLastState ? 'geo-branch-last' : ''}`}
-                                                >
-                                                  <div className="geo-row">
-                                                    <div className="geo-expand-spacer" />
-                                                    <div
-                                                      className={`geo-check-sm pointer-events-none ${isStateSelected ? 'checked' : ''}`}
-                                                    >
-                                                      {isStateSelected && <CheckCircle2 size={10} />}
-                                                    </div>
-                                                    <span
-                                                      className={`geo-label-state ${
-                                                        isStateSelected ? 'selected font-semibold' : 'opacity-65'
-                                                      }`}
-                                                    >
-                                                      {stateName}
-                                                    </span>
-                                                  </div>
-                                                </div>
-                                              );
-                                            })}
-                                          </div>
-                                        )}
-                                      </div>
-                                    );
-                                  })}
-                                </div>
-                              )}
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
-                    {unmatchedLocs.length > 0 && (
-                      <div className={`flex flex-wrap gap-1.5 ${geoTree.length > 0 ? 'mt-2.5' : ''}`}>
-                        {unmatchedLocs.map((loc, idx) => (
-                          <span
-                            key={idx}
-                            className="text-[11px] px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-foreground border border-slate-200 dark:border-slate-700 font-medium"
-                          >
-                            {loc}
-                          </span>
-                        ))}
-                      </div>
-                    )}
+                    <div className="flex flex-wrap gap-1.5">
+                      {compressedGeos.map((geoLabel, idx) => (
+                        <span
+                          key={idx}
+                          className="text-[11px] px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-foreground border border-slate-200 dark:border-slate-700 font-medium"
+                        >
+                          {geoLabel}
+                        </span>
+                      ))}
+                    </div>
                   </div>
                 )}
 
